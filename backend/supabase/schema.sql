@@ -9,15 +9,25 @@ create table if not exists public.profiles (
   full_name text not null default '',
   email text not null default '',
   phone text not null default '',
+  house_flat_no text not null default '',
+  street_area text not null default '',
+  landmark text not null default '',
   address text not null default '',
   city text not null default '',
+  state text not null default '',
   pincode text not null default '',
+  country text not null default 'India',
   role text not null default 'customer' check (role in ('customer', 'admin')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.profiles
+  add column if not exists house_flat_no text not null default '',
+  add column if not exists street_area text not null default '',
+  add column if not exists landmark text not null default '',
+  add column if not exists state text not null default '',
+  add column if not exists country text not null default 'India',
   add column if not exists role text not null default 'customer'
   check (role in ('customer', 'admin'));
 
@@ -83,23 +93,69 @@ create policy "Customers can update own profile"
   using (auth.uid() = id or public.is_admin())
   with check (auth.uid() = id or public.is_admin());
 
--- Automatically create a customer profile row on signup (always role = 'customer')
+-- Automatically create a customer profile row (and initial address if provided) on signup
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_full_name text := coalesce(new.raw_user_meta_data ->> 'full_name', '');
+  v_phone text := coalesce(new.raw_user_meta_data ->> 'phone', '');
+  v_house text := coalesce(new.raw_user_meta_data ->> 'house_flat_no', '');
+  v_street text := coalesce(new.raw_user_meta_data ->> 'street_area', '');
+  v_landmark text := coalesce(new.raw_user_meta_data ->> 'landmark', '');
+  v_address text := coalesce(
+    nullif(new.raw_user_meta_data ->> 'address', ''),
+    trim(both ', ' from concat_ws(', ', nullif(v_house, ''), nullif(v_street, ''), nullif(v_landmark, '')))
+  );
+  v_city text := coalesce(new.raw_user_meta_data ->> 'city', '');
+  v_state text := coalesce(new.raw_user_meta_data ->> 'state', '');
+  v_pincode text := coalesce(new.raw_user_meta_data ->> 'pincode', '');
+  v_country text := coalesce(nullif(new.raw_user_meta_data ->> 'country', ''), 'India');
 begin
-  insert into public.profiles (id, full_name, email, phone, role)
+  insert into public.profiles (
+    id, full_name, email, phone, house_flat_no, street_area, landmark, address, city, state, pincode, country, role
+  )
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    v_full_name,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data ->> 'phone', ''),
+    v_phone,
+    v_house,
+    v_street,
+    v_landmark,
+    v_address,
+    v_city,
+    v_state,
+    v_pincode,
+    v_country,
     'customer'
   )
   on conflict (id) do nothing;
+
+  if v_pincode <> '' and (v_house <> '' or v_street <> '' or v_address <> '') then
+    insert into public.addresses (
+      user_id, label, full_name, phone, house_flat_no, street_area, landmark, address_line, city, state, pincode, country, is_default
+    )
+    values (
+      new.id,
+      'Home',
+      coalesce(nullif(v_full_name, ''), coalesce(new.email, 'Customer')),
+      v_phone,
+      v_house,
+      v_street,
+      v_landmark,
+      v_address,
+      v_city,
+      v_state,
+      v_pincode,
+      v_country,
+      true
+    );
+  end if;
+
   return new;
 end;
 $$;
@@ -128,14 +184,24 @@ create table if not exists public.addresses (
   label text not null default 'Home',
   full_name text not null,
   phone text not null,
-  address_line text not null,
+  house_flat_no text not null default '',
+  street_area text not null default '',
+  landmark text not null default '',
+  address_line text not null default '',
   city text not null,
   state text not null default '',
   pincode text not null,
+  country text not null default 'India',
   is_default boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.addresses
+  add column if not exists house_flat_no text not null default '',
+  add column if not exists street_area text not null default '',
+  add column if not exists landmark text not null default '',
+  add column if not exists country text not null default 'India';
 
 alter table public.addresses enable row level security;
 
@@ -263,6 +329,9 @@ create table if not exists public.orders (
   notes text not null default '',
   razorpay_order_id text,
   razorpay_payment_id text,
+  payment_transaction_id text,
+  upi_uri text,
+  idempotency_key text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -276,7 +345,14 @@ alter table public.orders
   add column if not exists shipping_address jsonb not null default '{}'::jsonb,
   add column if not exists razorpay_order_id text,
   add column if not exists razorpay_payment_id text,
+  add column if not exists payment_transaction_id text,
+  add column if not exists upi_uri text,
+  add column if not exists idempotency_key text,
   add column if not exists updated_at timestamptz not null default now();
+
+create unique index if not exists idx_orders_user_idempotency
+  on public.orders (user_id, idempotency_key)
+  where idempotency_key is not null and idempotency_key <> '';
 
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders
@@ -286,7 +362,7 @@ alter table public.orders
 alter table public.orders drop constraint if exists orders_payment_status_check;
 alter table public.orders
   add constraint orders_payment_status_check
-  check (payment_status in ('Unpaid', 'Pending', 'Paid', 'Failed', 'Cancelled', 'Refunded'));
+  check (payment_status in ('Unpaid', 'Pending', 'Pending Verification', 'Paid', 'Failed', 'Cancelled', 'Refunded'));
 
 alter table public.orders enable row level security;
 
@@ -304,7 +380,7 @@ create policy "Customers can create own orders"
   to authenticated
   with check (
     auth.uid() = user_id
-    and payment_status in ('Unpaid', 'Pending')
+    and payment_status in ('Unpaid', 'Pending', 'Pending Verification')
     and status in ('Pending', 'Enquiry Submitted')
   );
 
@@ -360,13 +436,26 @@ create table if not exists public.payment_transactions (
   amount_paise bigint not null default 0,
   currency text not null default 'INR',
   status text not null default 'created'
-    check (status in ('created', 'authorized', 'captured', 'failed', 'cancelled')),
+    check (status in ('created', 'authorized', 'pending_verification', 'captured', 'failed', 'cancelled')),
+  utr_reference text not null default '',
   method text not null default '',
   failure_reason text not null default '',
   raw_payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.payment_transactions
+  add column if not exists utr_reference text not null default '';
+
+alter table public.payment_transactions drop constraint if exists payment_transactions_status_check;
+alter table public.payment_transactions
+  add constraint payment_transactions_status_check
+  check (status in ('created', 'authorized', 'pending_verification', 'captured', 'failed', 'cancelled'));
+
+create unique index if not exists idx_payment_tx_razorpay_payment_id
+  on public.payment_transactions (razorpay_payment_id)
+  where razorpay_payment_id is not null and razorpay_payment_id <> '';
 
 alter table public.payment_transactions enable row level security;
 

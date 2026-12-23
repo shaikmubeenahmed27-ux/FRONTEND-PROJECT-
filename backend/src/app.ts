@@ -16,7 +16,14 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '5mb' }));
+  app.use(
+    express.json({
+      limit: '5mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
 
   app.use('/api/health', healthRouter);
   app.use('/api/catalog', catalogRouter);

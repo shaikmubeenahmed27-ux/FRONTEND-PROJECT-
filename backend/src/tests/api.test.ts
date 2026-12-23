@@ -2,9 +2,10 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockGetUser, mockProfilesSelect } = vi.hoisted(() => ({
+const { mockGetUser, mockProfilesSelect, mockOrdersInsert } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockProfilesSelect: vi.fn(),
+  mockOrdersInsert: vi.fn(),
 }));
 
 vi.mock('../config/supabase.js', () => ({
@@ -23,6 +24,30 @@ vi.mock('../config/supabase.js', () => ({
           maybeSingle: mockProfilesSelect,
         };
       }
+      if (table === 'products') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          in: vi.fn().mockResolvedValue({ data: [], error: null }),
+        };
+      }
+      if (table === 'orders') {
+        return {
+          select: vi.fn().mockReturnThis(),
+          eq: vi.fn().mockReturnThis(),
+          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          order: vi.fn().mockResolvedValue({ data: [], error: null }),
+          insert: vi.fn((payload: Record<string, unknown>) => ({
+            select: vi.fn(() => ({
+              single: vi.fn(() => mockOrdersInsert(payload)),
+            })),
+          })),
+        };
+      }
+      if (table === 'order_items') {
+        return {
+          insert: vi.fn().mockResolvedValue({ data: null, error: null }),
+        };
+      }
       return {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
@@ -33,7 +58,13 @@ vi.mock('../config/supabase.js', () => ({
 }));
 
 import { createApp } from '../app.js';
-import { verifyRazorpaySignature } from '../routes/payments.js';
+import { resolveTrustedUnitPrice } from '../data/catalogPrices.js';
+import {
+  buildUpiPaymentUri,
+  generateUpiQrDataUrl,
+  verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature,
+} from '../routes/payments.js';
 
 async function requestApp(
   method: string,
@@ -148,5 +179,112 @@ describe('MSP FURNITURES Backend API, RBAC & Payment Verification', () => {
   it('Unknown endpoints return 404 JSON', async () => {
     const res = await requestApp('GET', '/api/unknown');
     expect(res.status).toBe(404);
+  });
+
+  it('buildUpiPaymentUri and generateUpiQrDataUrl produce valid dynamic UPI payment URI and PNG QR image', async () => {
+    const uri = buildUpiPaymentUri({
+      upiId: 'mspfurnitures@okicici',
+      businessName: 'MSP FURNITURES',
+      amount: 58500,
+      orderId: 'MSP-100200',
+    });
+
+    expect(uri).toBe(
+      'upi://pay?pa=mspfurnitures%40okicici&pn=MSP%20FURNITURES&am=58500.00&cu=INR&tn=MSP-100200'
+    );
+
+    const qrDataUrl = await generateUpiQrDataUrl(uri);
+    expect(qrDataUrl.startsWith('data:image/png;base64,')).toBe(true);
+  });
+
+  it('verifyRazorpayWebhookSignature validates raw payload HMAC-SHA256 strictly', () => {
+    const webhookSecret = 'whsec_test_999';
+    const rawPayload = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { id: 'pay_99' } } } });
+    const sig = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(rawPayload)
+      .digest('hex');
+
+    expect(verifyRazorpayWebhookSignature(rawPayload, sig, webhookSecret)).toBe(true);
+    expect(verifyRazorpayWebhookSignature(`${rawPayload} `, sig, webhookSecret)).toBe(false);
+    expect(verifyRazorpayWebhookSignature(rawPayload, 'bad_sig', webhookSecret)).toBe(false);
+  });
+
+  it('resolveTrustedUnitPrice uses authoritative catalog/DB pricing and rejects unknown manipulated IDs', () => {
+    const emptyDbMap = new Map<string, number>();
+    expect(resolveTrustedUnitPrice('msp-sofa-01', emptyDbMap)).toBe(58500);
+    expect(resolveTrustedUnitPrice('fake-tampered-id', emptyDbMap)).toBeNull();
+
+    const dbOverrideMap = new Map<string, number>([['msp-sofa-01', 61000]]);
+    expect(resolveTrustedUnitPrice('msp-sofa-01', dbOverrideMap)).toBe(61000);
+  });
+
+  it('POST /api/customer/checkout/create-order automatically retries legacy status if orders_status_check rejects Pending', async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'cust-1', email: 'customer@example.com' } },
+      error: null,
+    });
+    mockProfilesSelect.mockResolvedValue({
+      data: { role: 'customer' },
+      error: null,
+    });
+    mockOrdersInsert.mockImplementation(async (payload: Record<string, unknown>) => {
+      if (payload.status === 'Pending') {
+        return {
+          data: null,
+          error: {
+            message: 'new row for relation "orders" violates check constraint "orders_status_check"',
+          },
+        };
+      }
+      return {
+        data: {
+          id: 'ord-fallback-1',
+          ...payload,
+          created_at: new Date().toISOString(),
+        },
+        error: null,
+      };
+    });
+
+    const res = await requestApp(
+      'POST',
+      '/api/customer/checkout/create-order',
+      { Authorization: 'Bearer valid-customer-jwt' },
+      {
+        items: [
+          {
+            cartKey: 'msp-sofa-01::Natural Teak',
+            product: {
+              id: 'msp-sofa-01',
+              slug: 'nilambur-royal-3-seater-teakwood-sofa',
+              name: 'Nilambur Royal 3-Seater Teakwood Sofa',
+              category: 'Teakwood Sofas',
+              categorySlug: 'teakwood-sofas',
+              price: 58500,
+              images: ['/images/products/sofa-1.jpg'],
+            },
+            quantity: 1,
+            selectedColor: 'Natural Teak',
+          },
+        ],
+        shipping_address: {
+          full_name: 'Meera Krishnan',
+          phone: '9811122233',
+          house_flat_no: 'Plot 14, Villa 2',
+          street_area: 'Jubilee Hills Road',
+          city: 'Hyderabad',
+          state: 'Telangana',
+          pincode: '500033',
+          country: 'India',
+        },
+        payment_method: 'cod',
+      }
+    );
+
+    expect(res.status).toBe(201);
+    const createdOrder = res.body.order as Record<string, unknown>;
+    expect(createdOrder.status).toBe('Enquiry Submitted');
+    expect(createdOrder.payment_method).toBe('cod');
   });
 });

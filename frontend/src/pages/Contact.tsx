@@ -85,43 +85,39 @@ export function Contact() {
   };
 
   return (
-    <>
+    <div className="bg-[#FAF4EC]">
       <SeoHead
         title="Contact Us"
         description="Get in touch with MSP FURNITURES for showroom visits, product availability, custom furniture enquiries, and quotations."
       />
 
-      {/* Header */}
-      <section className="bg-chocolate text-cream py-16 sm:py-20 border-b border-walnut/40">
+      {/* Unified Header on #FAF4EC */}
+      <section className="pt-10 sm:pt-14 pb-6 bg-[#FAF4EC]">
         <div className="editorial-container">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold mb-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#845326] mb-2">
               Connect With Us
             </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-white leading-tight">
+            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#2E1B10] leading-tight">
               Contact MSP FURNITURES
             </h1>
-            <p className="mt-4 text-base text-beige/85 leading-relaxed">
-              Whether you are furnishing a new home, upgrading your office, or exploring custom
-              wooden designs, we are happy to help.
-            </p>
           </div>
         </div>
       </section>
 
-      <section className="section-padding bg-cream">
+      <section className="pt-4 pb-16 sm:pb-20 bg-[#FAF4EC]">
         <div className="editorial-container">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Business Information Column */}
             <div className="lg:col-span-5 space-y-6">
-              <div className="bg-white rounded-2xl border border-beige p-6 sm:p-8 shadow-card space-y-6">
-                <h2 className="font-serif text-2xl font-semibold text-chocolate">
+              <div className="bg-white rounded-2xl border border-[#E5D5C1] p-6 sm:p-8 shadow-card space-y-6">
+                <h2 className="font-display text-2xl font-semibold text-[#2E1B10]">
                   Showroom Details
                 </h2>
 
                 <div className="space-y-5 text-sm">
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-cream border border-beige flex items-center justify-center text-walnut shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#FAF4EC] border border-[#E5D5C1] flex items-center justify-center text-[#5B3826] shrink-0">
                       <Phone className="w-4 h-4" />
                     </div>
                     <div>
@@ -135,7 +131,7 @@ export function Contact() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-cream border border-beige flex items-center justify-center text-walnut shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#FAF4EC] border border-[#E5D5C1] flex items-center justify-center text-[#5B3826] shrink-0">
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
@@ -152,12 +148,12 @@ export function Contact() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-cream border border-beige flex items-center justify-center text-walnut shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#FAF4EC] border border-[#E5D5C1] flex items-center justify-center text-[#5B3826] shrink-0">
                       <MapPin className="w-4 h-4" />
                     </div>
                     <div>
                       <p className="text-xs uppercase tracking-wider text-chocolate/55 font-semibold">
-                        Showroom & Workshop Address
+                        Showroom &amp; Workshop Address
                       </p>
                       <p className="text-chocolate font-medium mt-0.5">
                         {BUSINESS_CONFIG.contact.addressLine1}
@@ -167,7 +163,7 @@ export function Contact() {
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-cream border border-beige flex items-center justify-center text-walnut shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#FAF4EC] border border-[#E5D5C1] flex items-center justify-center text-[#5B3826] shrink-0">
                       <Clock className="w-4 h-4" />
                     </div>
                     <div>
@@ -186,7 +182,7 @@ export function Contact() {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-beige space-y-4">
+                <div className="pt-4 border-t border-[#EAE0D0] space-y-4">
                   <WhatsAppButton
                     message={buildGeneralWhatsAppMessage()}
                     label="Chat on WhatsApp"
@@ -219,29 +215,45 @@ export function Contact() {
                 </div>
               </div>
 
-              {/* Google Maps Placeholder */}
-              <div className="bg-white rounded-2xl border border-beige overflow-hidden shadow-card">
-                <div className="aspect-[16/10] bg-beige/60 flex flex-col items-center justify-center p-6 text-center">
-                  <div className="w-12 h-12 rounded-full bg-white border border-beige flex items-center justify-center text-walnut mb-3">
-                    <MapPin className="w-5 h-5" />
+              {/* Interactive Showroom Map */}
+              <div className="bg-white rounded-2xl border border-[#E5D5C1] overflow-hidden shadow-card">
+                <div className="aspect-[16/10] bg-[#F3E2CD]/45 relative">
+                  <iframe
+                    title="MSP FURNITURES Showroom Location Map"
+                    src={BUSINESS_CONFIG.contact.mapEmbedUrl}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="w-full h-full border-0"
+                  />
+                </div>
+                <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#EAE0D0]">
+                  <div className="text-xs text-chocolate/80 leading-relaxed">
+                    <p className="font-semibold text-[#2E1B10]">
+                      {BUSINESS_CONFIG.contact.addressLine1}
+                    </p>
+                    <p>{BUSINESS_CONFIG.contact.addressLine2}</p>
                   </div>
-                  <h3 className="font-serif text-lg font-semibold text-chocolate">
-                    Google Maps Location Placeholder
-                  </h3>
-                  <p className="text-xs text-chocolate/70 max-w-xs mt-1.5 leading-relaxed">
-                    {BUSINESS_CONFIG.contact.mapEmbedNote}
-                  </p>
+                  <a
+                    href={BUSINESS_CONFIG.contact.mapDirectionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#3B2213] hover:bg-[#27150B] text-[#FAF5EE] text-xs font-semibold transition-colors"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-[#E7BA72]" />
+                    <span>Open in Google Maps</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </div>
             </div>
 
             {/* Contact Form Column */}
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-beige p-6 sm:p-10 shadow-card">
+            <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E5D5C1] p-6 sm:p-10 shadow-card">
               <div className="mb-7">
-                <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-chocolate">
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#2E1B10]">
                   Send Us a Message
                 </h2>
-                <p className="text-sm text-chocolate/70 mt-1.5">
+                <p className="font-editorial text-sm text-chocolate/75 mt-1.5">
                   Have a question about an item, delivery, or custom measurement? Complete the form
                   below to prepare your message.
                 </p>
@@ -410,6 +422,6 @@ export function Contact() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

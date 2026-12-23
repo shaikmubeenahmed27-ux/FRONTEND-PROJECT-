@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { AuthError, Session, User } from '@supabase/supabase-js';
+import { apiRequest } from '../config/api';
 import {
   setRememberSessionPreference,
   supabase,
   SUPABASE_CONFIG,
 } from '../config/supabase';
-import { CustomerProfile, UserRole } from '../types';
+import { CustomerAddress, CustomerProfile, UserRole } from '../types';
 import { useCartStore } from './cartStore';
 
 export interface AuthActionResult {
@@ -14,11 +15,22 @@ export interface AuthActionResult {
   needsEmailConfirmation?: boolean;
 }
 
+interface SignUpAddressPayload {
+  house_flat_no: string;
+  street_area: string;
+  landmark?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+}
+
 interface SignUpPayload {
   fullName: string;
   email: string;
   phone: string;
   password: string;
+  address?: SignUpAddressPayload;
 }
 
 interface SignInPayload {
@@ -30,15 +42,22 @@ interface SignInPayload {
 interface UpdateProfilePayload {
   full_name: string;
   phone: string;
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
   address: string;
   city: string;
+  state?: string;
   pincode: string;
+  country?: string;
 }
 
 interface AuthState {
   user: User | null;
   session: Session | null;
   profile: CustomerProfile | null;
+  savedAddresses: CustomerAddress[];
+  addressesLoaded: boolean;
   role: UserRole;
   loading: boolean;
   initialized: boolean;
@@ -53,6 +72,7 @@ interface AuthState {
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string) => Promise<AuthActionResult>;
   fetchProfile: (targetUser?: User | null) => Promise<void>;
+  fetchSavedAddresses: (targetUserId?: string, accessToken?: string | null) => Promise<CustomerAddress[]>;
   updateProfile: (payload: UpdateProfilePayload) => Promise<AuthActionResult>;
   clearSessionExpiredMessage: () => void;
 }
@@ -82,17 +102,52 @@ function formatAuthError(error: AuthError | Error | unknown): string {
   return message;
 }
 
+function composeAddressString(addr?: {
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
+}): string {
+  if (!addr) return '';
+  return [addr.house_flat_no, addr.street_area, addr.landmark]
+    .map((part) => (part || '').trim())
+    .filter(Boolean)
+    .join(', ');
+}
+
 function buildFallbackProfile(user: User): CustomerProfile {
   return {
     id: user.id,
     full_name: String(user.user_metadata?.full_name || ''),
     email: user.email || '',
     phone: String(user.user_metadata?.phone || ''),
+    house_flat_no: String(user.user_metadata?.house_flat_no || ''),
+    street_area: String(user.user_metadata?.street_area || ''),
+    landmark: String(user.user_metadata?.landmark || ''),
     address: String(user.user_metadata?.address || ''),
     city: String(user.user_metadata?.city || ''),
+    state: String(user.user_metadata?.state || ''),
     pincode: String(user.user_metadata?.pincode || ''),
+    country: String(user.user_metadata?.country || 'India'),
     role: 'customer',
   };
+}
+
+export async function isGoogleOAuthEnabled(): Promise<boolean> {
+  if (!SUPABASE_CONFIG.isConfigured || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+    return false;
+  }
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url.replace(/\/$/, '')}/auth/v1/settings`, {
+      headers: {
+        apikey: SUPABASE_CONFIG.anonKey,
+      },
+    });
+    if (!res.ok) return true;
+    const settings = (await res.json()) as { external?: { google?: boolean } };
+    return settings?.external?.google !== false;
+  } catch {
+    return true;
+  }
 }
 
 export function getCustomerDisplayName(
@@ -111,6 +166,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   session: null,
   profile: null,
+  savedAddresses: [],
+  addressesLoaded: false,
   role: 'customer',
   loading: true,
   initialized: false,
@@ -124,6 +181,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         session: null,
         profile: null,
+        savedAddresses: [],
+        addressesLoaded: true,
         role: 'customer',
         loading: false,
         initialized: true,
@@ -142,6 +201,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           user: null,
           session: null,
           profile: null,
+          savedAddresses: [],
+          addressesLoaded: false,
           role: 'customer',
           loading: false,
           initialized: true,
@@ -156,6 +217,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             user: null,
             session: null,
             profile: null,
+            savedAddresses: [],
+            addressesLoaded: false,
             role: 'customer',
             loading: false,
             initialized: true,
@@ -169,10 +232,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             initialized: true,
             sessionExpiredMessage: null,
           });
-          await get().fetchProfile(userCheck.user);
-          await useCartStore
-            .getState()
-            .mergeGuestCartWithAccount(userCheck.user.id, data.session.access_token);
+          await Promise.all([
+            get().fetchProfile(userCheck.user),
+            get().fetchSavedAddresses(userCheck.user.id, data.session.access_token),
+            useCartStore
+              .getState()
+              .mergeGuestCartWithAccount(userCheck.user.id, data.session.access_token),
+          ]);
         }
       } else {
         useCartStore.getState().setAuthContext(null, null);
@@ -180,6 +246,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           user: null,
           session: null,
           profile: null,
+          savedAddresses: [],
+          addressesLoaded: false,
           role: 'customer',
           loading: false,
           initialized: true,
@@ -245,7 +313,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signUp: async ({ fullName, email, phone, password }) => {
+  signUp: async ({ fullName, email, phone, password, address }) => {
     if (!supabase) {
       return {
         success: false,
@@ -255,6 +323,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     setRememberSessionPreference(true);
+    const composedAddress = composeAddressString(address);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -262,6 +331,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         data: {
           full_name: fullName,
           phone,
+          ...(address
+            ? {
+                house_flat_no: address.house_flat_no,
+                street_area: address.street_area,
+                landmark: address.landmark || '',
+                address: composedAddress,
+                city: address.city,
+                state: address.state,
+                pincode: address.pincode,
+                country: address.country || 'India',
+              }
+            : {}),
         },
         emailRedirectTo: `${window.location.origin}/checkout`,
       },
@@ -279,10 +360,52 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: 'customer',
         sessionExpiredMessage: null,
       });
-      await get().fetchProfile(data.user);
-      await useCartStore
-        .getState()
-        .mergeGuestCartWithAccount(data.user.id, data.session.access_token);
+
+      // Persist structured delivery address into customer addresses & profile tables
+      if (address) {
+        const addressPayload = {
+          label: 'Home',
+          full_name: fullName,
+          phone,
+          house_flat_no: address.house_flat_no,
+          street_area: address.street_area,
+          landmark: address.landmark || '',
+          address_line: composedAddress,
+          city: address.city,
+          state: address.state,
+          pincode: address.pincode,
+          country: address.country || 'India',
+          is_default: true,
+        };
+
+        try {
+          await apiRequest(
+            '/api/customer/addresses',
+            {
+              method: 'POST',
+              body: JSON.stringify(addressPayload),
+            },
+            data.session.access_token
+          );
+        } catch {
+          try {
+            await supabase.from('addresses').insert({
+              user_id: data.user.id,
+              ...addressPayload,
+            });
+          } catch {
+            // Non-fatal fallback
+          }
+        }
+      }
+
+      await Promise.all([
+        get().fetchProfile(data.user),
+        get().fetchSavedAddresses(data.user.id, data.session.access_token),
+        useCartStore
+          .getState()
+          .mergeGuestCartWithAccount(data.user.id, data.session.access_token),
+      ]);
       return { success: true, needsEmailConfirmation: false };
     }
 
@@ -318,10 +441,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
 
     if (data.user && data.session) {
-      await get().fetchProfile(data.user);
-      await useCartStore
-        .getState()
-        .mergeGuestCartWithAccount(data.user.id, data.session.access_token);
+      await Promise.all([
+        get().fetchProfile(data.user),
+        get().fetchSavedAddresses(data.user.id, data.session.access_token),
+        useCartStore
+          .getState()
+          .mergeGuestCartWithAccount(data.user.id, data.session.access_token),
+      ]);
     }
 
     return { success: true };
@@ -333,6 +459,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         success: false,
         error:
           'Supabase authentication is not configured yet. Please configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+      };
+    }
+
+    const googleEnabled = await isGoogleOAuthEnabled();
+    if (!googleEnabled) {
+      return {
+        success: false,
+        error:
+          'Google sign-in is not yet enabled on your Supabase project. Enable Google in Supabase Dashboard → Authentication → Sign In / Providers → Google (with Google Client ID & Secret), or sign in with your email and password above.',
       };
     }
 
@@ -361,6 +496,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       session: null,
       profile: null,
+      savedAddresses: [],
+      addressesLoaded: false,
       role: 'customer',
       sessionExpiredMessage: null,
     });
@@ -435,9 +572,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           full_name: data.full_name || fallback.full_name,
           email: data.email || fallback.email,
           phone: data.phone || fallback.phone,
+          house_flat_no: data.house_flat_no || fallback.house_flat_no,
+          street_area: data.street_area || fallback.street_area,
+          landmark: data.landmark || fallback.landmark,
           address: data.address || fallback.address,
           city: data.city || fallback.city,
+          state: data.state || fallback.state,
           pincode: data.pincode || fallback.pincode,
+          country: data.country || fallback.country || 'India',
           role: resolvedRole,
           created_at: data.created_at,
           updated_at: data.updated_at,
@@ -446,6 +588,52 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {
       set({ profile: fallback, role: 'customer' });
     }
+  },
+
+  fetchSavedAddresses: async (targetUserId, accessToken) => {
+    const uid = targetUserId ?? get().user?.id;
+    const token = accessToken !== undefined ? accessToken : get().session?.access_token;
+
+    if (!uid) {
+      set({ savedAddresses: [], addressesLoaded: true });
+      return [];
+    }
+
+    let list: CustomerAddress[] = [];
+    if (token) {
+      try {
+        const res = await apiRequest<{ addresses: CustomerAddress[] }>(
+          '/api/customer/addresses',
+          {},
+          token
+        );
+        if (Array.isArray(res.addresses)) {
+          list = res.addresses;
+        }
+      } catch {
+        // Fallback to direct Supabase query
+      }
+    }
+
+    if (list.length === 0 && supabase) {
+      try {
+        const { data } = await supabase
+          .from('addresses')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false });
+        if (Array.isArray(data)) {
+          list = (data as CustomerAddress[]).sort(
+            (a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default))
+          );
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    }
+
+    set({ savedAddresses: list, addressesLoaded: true });
+    return list;
   },
 
   updateProfile: async (payload) => {

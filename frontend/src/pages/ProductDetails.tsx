@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
+  Box,
   Check,
   Heart,
-  Info,
+  Image as ImageIcon,
   Minus,
   Plus,
   Ruler,
@@ -13,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCatalogStore } from '../store/catalogStore';
 import { ProductCard } from '../components/ProductCard';
+import { Furniture3DViewer } from '../components/Furniture3DViewer';
 import { WhatsAppButton } from '../components/WhatsAppButton';
 import { SeoHead } from '../components/SeoHead';
 import { formatINR, cn } from '../utils/format';
@@ -20,7 +23,6 @@ import { buildProductWhatsAppMessage } from '../config/whatsapp';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
 import { useToastStore } from '../store/toastStore';
-import { useRecentlyViewedStore } from '../store/recentlyViewedStore';
 import { CustomizationSelection } from '../types';
 
 const WOOD_TYPES = [
@@ -32,12 +34,16 @@ const WOOD_TYPES = [
 
 export function ProductDetails() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const products = useCatalogStore((s) => s.products);
   const product = useMemo(
     () => products.find((p) => p.slug === slug || p.id === slug),
     [products, slug]
   );
 
+  const initial3D = searchParams.get('view') === '3d';
+  const [viewMode, setViewMode] = useState<'photos' | '3d'>(initial3D ? '3d' : 'photos');
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -53,7 +59,10 @@ export function ProductDetails() {
     product ? s.items.some((item) => item.id === product.id) : false
   );
   const showToast = useToastStore((s) => s.showToast);
-  const addViewed = useRecentlyViewedStore((s) => s.addViewed);
+
+  useEffect(() => {
+    setViewMode(searchParams.get('view') === '3d' ? '3d' : 'photos');
+  }, [searchParams]);
 
   useEffect(() => {
     if (product) {
@@ -65,23 +74,22 @@ export function ProductDetails() {
       setWoodType('');
       setFinishColor('');
       setCustomNotes('');
-      addViewed(product.id);
     }
-  }, [product, addViewed]);
+  }, [product]);
 
   if (!product) {
     return (
-      <div className="section-padding bg-cream">
-        <div className="editorial-container text-center max-w-lg mx-auto bg-white p-10 rounded-2xl border border-beige shadow-card">
-          <h1 className="font-serif text-3xl font-semibold text-chocolate mb-3">
+      <div className="section-padding bg-[#FAF4EC]">
+        <div className="editorial-container text-center max-w-lg mx-auto bg-white p-10 rounded-3xl border border-[#E5D5C1] shadow-card">
+          <h1 className="font-display text-3xl font-semibold text-[#2E1B10] mb-3">
             Furniture Piece Not Found
           </h1>
-          <p className="text-sm text-chocolate/75 mb-6">
-            The item you are looking for may have moved or is currently unavailable in our sample catalog.
+          <p className="text-sm text-[#432E21]/75 mb-6">
+            The item you are looking for may have moved or is currently unavailable.
           </p>
           <Link
             to="/shop"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-md bg-walnut text-cream text-sm font-medium hover:bg-chocolate transition-colors"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#3B2213] text-[#FAF5EE] text-sm font-medium hover:bg-[#27150B] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Shop</span>
@@ -90,6 +98,9 @@ export function ProductDetails() {
       </div>
     );
   }
+
+  const activeColorObj =
+    product.colors.find((c) => c.name === selectedColor) || product.colors[0];
 
   const customizationPayload: CustomizationSelection | undefined =
     preferredDimensions || woodType || finishColor || customNotes
@@ -101,9 +112,9 @@ export function ProductDetails() {
         }
       : undefined;
 
-  const relatedProducts = products.filter(
-    (p) => p.categorySlug === product.categorySlug && p.id !== product.id
-  ).slice(0, 3);
+  const relatedProducts = products
+    .filter((p) => p.categorySlug === product.categorySlug && p.id !== product.id)
+    .slice(0, 3);
   const isOutOfStock = product.inStock === false;
 
   const handleAddToCart = () => {
@@ -123,6 +134,15 @@ export function ProductDetails() {
     });
   };
 
+  const handleOrderNow = () => {
+    if (isOutOfStock) {
+      navigate('/custom-furniture');
+      return;
+    }
+    addItem(product, quantity, selectedColor, customizationPayload);
+    navigate('/checkout');
+  };
+
   const handleWishlist = () => {
     const added = toggleWishlist(product);
     showToast({
@@ -140,13 +160,16 @@ export function ProductDetails() {
   );
 
   return (
-    <>
+    <div className="bg-[#FAF4EC]">
       <SeoHead title={product.name} description={product.shortDescription} />
 
-      <section className="py-8 sm:py-12 bg-cream">
+      <section className="py-8 sm:py-12 bg-[#FAF4EC]">
         <div className="editorial-container">
           {/* Breadcrumb */}
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-chocolate/65 mb-8">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-2 text-xs text-chocolate/65 mb-7"
+          >
             <Link to="/" className="hover:text-walnut">
               Home
             </Link>
@@ -159,22 +182,70 @@ export function ProductDetails() {
               {product.category}
             </Link>
             <span>/</span>
-            <span className="text-chocolate font-medium">{product.name}</span>
+            <span className="text-[#2E1B10] font-medium">{product.name}</span>
           </nav>
 
           {/* Main Product Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Image Gallery */}
+            {/* Image Gallery + Interactive 3D Viewer Stage */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-beige shadow-card">
-                <img
-                  src={product.images[activeImageIdx] || product.images[0]}
-                  alt={`${product.name} view ${activeImageIdx + 1}`}
-                  className="w-full h-full object-cover"
-                />
+              {/* View Switcher Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-1 rounded-full bg-white border border-[#E5D5C1] p-1 shadow-card">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('photos')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors',
+                      viewMode === 'photos'
+                        ? 'bg-[#3B2213] text-[#FAF5EE]'
+                        : 'text-[#432E21] hover:bg-[#FAF4EC]'
+                    )}
+                  >
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>
+                      {product.images.length <= 1 ? 'Product Photo' : `Photos (${product.images.length})`}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('3d')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors',
+                      viewMode === '3d'
+                        ? 'bg-[#3B2213] text-[#FAF5EE]'
+                        : 'text-[#432E21] hover:bg-[#FAF4EC]'
+                    )}
+                  >
+                    <Box className="w-3.5 h-3.5" />
+                    <span>3D Interactive View</span>
+                  </button>
+                </div>
+
+                {viewMode === '3d' && activeColorObj && (
+                  <span className="text-xs font-medium text-[#5B3826] bg-white px-3.5 py-1.5 rounded-full border border-[#E5D5C1]">
+                    Finish Preview: <strong>{activeColorObj.name}</strong>
+                  </span>
+                )}
               </div>
 
-              {product.images.length > 1 && (
+              {viewMode === '3d' ? (
+                <Furniture3DViewer
+                  product={product}
+                  selectedColorHex={activeColorObj?.hex}
+                  selectedColorName={activeColorObj?.name}
+                />
+              ) : (
+                <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-[#E5D5C1] shadow-card">
+                  <img
+                    src={product.images[activeImageIdx] || product.images[0]}
+                    alt={`${product.name} view ${activeImageIdx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              {product.images.length > 1 && viewMode === 'photos' && (
                 <div className="flex items-center gap-3 overflow-x-auto pb-1">
                   {product.images.map((imgUrl, idx) => (
                     <button
@@ -184,8 +255,8 @@ export function ProductDetails() {
                       className={cn(
                         'w-24 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 bg-white',
                         activeImageIdx === idx
-                          ? 'border-walnut shadow-sm scale-[1.02]'
-                          : 'border-beige opacity-75 hover:opacity-100'
+                          ? 'border-[#5B3826] shadow-sm scale-[1.02]'
+                          : 'border-[#E5D5C1] opacity-80 hover:opacity-100'
                       )}
                       aria-label={`View image ${idx + 1} of ${product.name}`}
                     >
@@ -201,55 +272,39 @@ export function ProductDetails() {
             </div>
 
             {/* Product Details & Purchase / Enquiry Controls */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-beige p-6 sm:p-8 shadow-card space-y-6">
+            <div className="lg:col-span-5 bg-white rounded-3xl border border-[#E5D5C1] p-6 sm:p-8 shadow-card space-y-6">
               <div>
                 <Link
                   to={`/shop?category=${product.categorySlug}`}
-                  className="inline-block text-xs font-semibold uppercase tracking-[0.18em] text-gold-dark hover:text-walnut mb-2"
+                  className="inline-block text-xs font-semibold uppercase tracking-[0.18em] text-[#845326] hover:text-[#2E1B10] mb-2"
                 >
                   {product.category}
                 </Link>
-                <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-chocolate leading-tight">
+                <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#2E1B10] leading-tight">
                   {product.name}
                 </h1>
               </div>
 
-              {/* Price & Pricing Disclaimer */}
-              <div className="pb-5 border-b border-beige space-y-2">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-semibold text-chocolate">
-                    {formatINR(product.price)}
-                  </span>
-                  <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-beige/80 text-walnut">
-                    Indicative Sample Price
-                  </span>
-                </div>
-                <p className="flex items-start gap-2 text-xs text-chocolate/70 leading-relaxed">
-                  <Info className="w-3.5 h-3.5 text-gold-dark shrink-0 mt-0.5" />
-                  <span>
-                    Standard showroom pricing is indicative. Confirmed quotations are provided
-                    based on wood grade, polish, and custom dimensions.
-                  </span>
-                </p>
+              {/* Clean Price */}
+              <div className="pb-4 border-b border-[#EAE0D0]">
+                <span className="text-3xl font-bold text-[#2E1B10]">
+                  {formatINR(product.price)}
+                </span>
               </div>
 
-              <p className="text-sm sm:text-base text-chocolate/80 leading-relaxed">
-                {product.fullDescription}
-              </p>
-
               {/* Specifications */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-y border-beige text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-b border-[#EAE0D0] text-sm">
                 <div>
                   <span className="block text-[11px] uppercase tracking-wider text-chocolate/55 mb-1">
-                    Wood & Material
+                    Wood &amp; Material
                   </span>
-                  <span className="font-medium text-chocolate">{product.material}</span>
+                  <span className="font-medium text-[#2E1B10]">{product.material}</span>
                 </div>
                 <div>
                   <span className="block text-[11px] uppercase tracking-wider text-chocolate/55 mb-1">
                     Standard Dimensions
                   </span>
-                  <span className="font-medium text-chocolate">{product.dimensions}</span>
+                  <span className="font-medium text-[#2E1B10]">{product.dimensions}</span>
                 </div>
               </div>
 
@@ -259,7 +314,7 @@ export function ProductDetails() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-chocolate/75">
                     Available Wood Finishes
                   </span>
-                  <span className="text-xs font-medium text-walnut">{selectedColor}</span>
+                  <span className="text-xs font-medium text-[#5B3826]">{selectedColor}</span>
                 </div>
                 <div className="flex flex-wrap gap-2.5">
                   {product.colors.map((color) => {
@@ -272,8 +327,8 @@ export function ProductDetails() {
                         className={cn(
                           'inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all',
                           active
-                            ? 'border-walnut bg-cream text-chocolate ring-1 ring-walnut'
-                            : 'border-beige bg-white text-chocolate/80 hover:border-walnut/40'
+                            ? 'border-[#5B3826] bg-[#FAF4EC] text-[#2E1B10] ring-1 ring-[#5B3826]'
+                            : 'border-[#E5D5C1] bg-white text-chocolate/80 hover:border-[#B39360]'
                         )}
                       >
                         <span
@@ -291,27 +346,27 @@ export function ProductDetails() {
 
               {/* Customizable Furniture Options */}
               {product.customizable && (
-                <div className="rounded-xl border border-beige bg-cream/60 p-4">
+                <div className="rounded-2xl border border-[#E5D5C1] bg-[#FAF4EC]/75 p-4">
                   <button
                     type="button"
                     onClick={() => setShowCustomOptions((prev) => !prev)}
                     className="w-full flex items-center justify-between text-left"
                   >
-                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-walnut">
-                      <Sliders className="w-4 h-4 text-gold-dark" />
-                      <span>Customize Dimensions, Wood & Finish</span>
+                    <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#5B3826]">
+                      <Sliders className="w-4 h-4 text-[#845326]" />
+                      <span>Customize Dimensions, Wood &amp; Finish</span>
                     </span>
-                    <span className="text-xs font-medium text-walnut underline">
+                    <span className="text-xs font-medium text-[#5B3826] underline">
                       {showCustomOptions ? 'Hide' : 'Optional'}
                     </span>
                   </button>
 
                   {showCustomOptions && (
-                    <div className="mt-4 pt-4 border-t border-beige space-y-3">
+                    <div className="mt-4 pt-4 border-t border-[#E5D5C1] space-y-3">
                       <div>
                         <label
                           htmlFor="custom-dims"
-                          className="block text-xs font-medium text-chocolate mb-1"
+                          className="block text-xs font-medium text-[#2E1B10] mb-1"
                         >
                           Preferred Dimensions (L × W × H)
                         </label>
@@ -321,14 +376,14 @@ export function ProductDetails() {
                           value={preferredDimensions}
                           onChange={(e) => setPreferredDimensions(e.target.value)}
                           placeholder={`e.g. ${product.dimensions}`}
-                          className="w-full px-3 py-2 rounded-md border border-beige bg-white text-xs text-chocolate focus:outline-none focus:border-walnut"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E5D5C1] bg-white text-xs text-[#2E1B10] focus:outline-none focus:border-[#5B3826]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="custom-wood"
-                          className="block text-xs font-medium text-chocolate mb-1"
+                          className="block text-xs font-medium text-[#2E1B10] mb-1"
                         >
                           Preferred Wood Type
                         </label>
@@ -336,7 +391,7 @@ export function ProductDetails() {
                           id="custom-wood"
                           value={woodType}
                           onChange={(e) => setWoodType(e.target.value)}
-                          className="w-full px-3 py-2 rounded-md border border-beige bg-white text-xs text-chocolate focus:outline-none focus:border-walnut"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E5D5C1] bg-white text-xs text-[#2E1B10] focus:outline-none focus:border-[#5B3826]"
                         >
                           <option value="">Keep standard ({product.material})</option>
                           {WOOD_TYPES.map((w) => (
@@ -350,7 +405,7 @@ export function ProductDetails() {
                       <div>
                         <label
                           htmlFor="custom-finish"
-                          className="block text-xs font-medium text-chocolate mb-1"
+                          className="block text-xs font-medium text-[#2E1B10] mb-1"
                         >
                           Custom Polish / Upholstery Colour
                         </label>
@@ -360,14 +415,14 @@ export function ProductDetails() {
                           value={finishColor}
                           onChange={(e) => setFinishColor(e.target.value)}
                           placeholder="e.g. Matte walnut polish with beige linen fabric"
-                          className="w-full px-3 py-2 rounded-md border border-beige bg-white text-xs text-chocolate focus:outline-none focus:border-walnut"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E5D5C1] bg-white text-xs text-[#2E1B10] focus:outline-none focus:border-[#5B3826]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="custom-notes"
-                          className="block text-xs font-medium text-chocolate mb-1"
+                          className="block text-xs font-medium text-[#2E1B10] mb-1"
                         >
                           Custom Design Requirements
                         </label>
@@ -377,14 +432,14 @@ export function ProductDetails() {
                           value={customNotes}
                           onChange={(e) => setCustomNotes(e.target.value)}
                           placeholder="Any carving detail, storage modification, or layout notes..."
-                          className="w-full px-3 py-2 rounded-md border border-beige bg-white text-xs text-chocolate focus:outline-none focus:border-walnut"
+                          className="w-full px-3 py-2 rounded-lg border border-[#E5D5C1] bg-white text-xs text-[#2E1B10] focus:outline-none focus:border-[#5B3826]"
                         />
                       </div>
 
                       <p className="text-[11px] text-chocolate/65 flex items-center gap-1.5">
-                        <Ruler className="w-3.5 h-3.5 text-gold-dark shrink-0" />
+                        <Ruler className="w-3.5 h-3.5 text-[#845326] shrink-0" />
                         <span>
-                          Custom options are included in your Cart & WhatsApp quote request.
+                          Custom options are included in your Cart &amp; WhatsApp quote request.
                         </span>
                       </p>
                     </div>
@@ -395,23 +450,23 @@ export function ProductDetails() {
               {/* Quantity & Action Buttons */}
               <div className="space-y-3 pt-1">
                 <div className="flex items-center gap-3">
-                  <div className="inline-flex items-center rounded-md border border-beige bg-cream/50">
+                  <div className="inline-flex items-center rounded-full border border-[#E5D5C1] bg-[#FAF4EC]">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       aria-label="Decrease quantity"
-                      className="p-3 text-chocolate hover:text-walnut transition-colors"
+                      className="p-3 text-[#2E1B10] hover:text-[#7D3F1C] transition-colors"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
-                    <span className="px-4 text-sm font-semibold text-chocolate min-w-[2.5rem] text-center">
+                    <span className="px-3 text-sm font-semibold text-[#2E1B10] min-w-[2rem] text-center">
                       {quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => q + 1)}
                       aria-label="Increase quantity"
-                      className="p-3 text-chocolate hover:text-walnut transition-colors"
+                      className="p-3 text-[#2E1B10] hover:text-[#7D3F1C] transition-colors"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -421,7 +476,7 @@ export function ProductDetails() {
                     type="button"
                     onClick={handleAddToCart}
                     disabled={isOutOfStock}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-md bg-walnut hover:bg-chocolate disabled:opacity-50 text-cream text-sm font-medium transition-colors shadow-sm"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#3B2213] hover:bg-[#27150B] disabled:opacity-50 text-[#FAF5EE] text-sm font-semibold transition-colors shadow-soft"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
@@ -432,15 +487,24 @@ export function ProductDetails() {
                     onClick={handleWishlist}
                     aria-label={isWishlisted ? 'Remove from Wishlist' : 'Add to Wishlist'}
                     className={cn(
-                      'p-3.5 rounded-md border transition-colors',
+                      'p-3.5 rounded-full border transition-colors',
                       isWishlisted
-                        ? 'border-walnut bg-walnut text-cream'
-                        : 'border-beige bg-white text-chocolate hover:bg-beige/60'
+                        ? 'border-[#3B2213] bg-[#3B2213] text-[#FAF5EE]'
+                        : 'border-[#E5D5C1] bg-white text-[#2E1B10] hover:bg-[#FAF4EC]'
                     )}
                   >
                     <Heart className={cn('w-4 h-4', isWishlisted && 'fill-current')} />
                   </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleOrderNow}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-[#F3E2CD] hover:bg-[#E9CEAA] border border-[#D4B894] text-[#2E1B10] text-sm font-semibold transition-colors"
+                >
+                  <span>{isOutOfStock ? 'Request Custom Build' : 'Order Now · Express Checkout'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
 
                 <WhatsAppButton
                   message={whatsappMessage}
@@ -448,6 +512,7 @@ export function ProductDetails() {
                   variant="primary"
                   size="lg"
                   fullWidth
+                  className="rounded-full"
                 />
               </div>
             </div>
@@ -455,19 +520,19 @@ export function ProductDetails() {
 
           {/* Related Products */}
           {relatedProducts.length > 0 && (
-            <div className="mt-20 pt-14 border-t border-beige">
+            <div className="mt-16 pt-12 border-t border-[#E5D5C1]">
               <div className="flex items-end justify-between mb-8">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-dark mb-1">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#845326] mb-1">
                     Similar Craftsmanship
                   </p>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-chocolate">
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#2E1B10]">
                     Related {product.category}
                   </h2>
                 </div>
                 <Link
                   to={`/shop?category=${product.categorySlug}`}
-                  className="text-sm font-medium text-walnut hover:underline"
+                  className="text-sm font-medium text-[#5B3826] hover:underline"
                 >
                   View Category
                 </Link>
@@ -482,6 +547,6 @@ export function ProductDetails() {
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

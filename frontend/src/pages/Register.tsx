@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Eye,
@@ -26,7 +27,17 @@ const registerSchema = z
     phone: z
       .string()
       .trim()
-      .regex(/^[+]?[\d\s-]{10,15}$/, 'Please enter a valid 10-digit phone number'),
+      .regex(/^[+]?[\d\s-]{10,15}$/, 'Please enter a valid 10-digit mobile number'),
+    house_flat_no: z.string().trim().min(1, 'House / Flat number is required'),
+    street_area: z.string().trim().min(3, 'Street / Area is required'),
+    landmark: z.string().trim().max(120).optional().or(z.literal('')),
+    city: z.string().trim().min(2, 'City is required'),
+    state: z.string().trim().min(2, 'State is required'),
+    pincode: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Please enter a valid 6-digit PIN code'),
+    country: z.string().trim().min(2, 'Country is required'),
     password: z
       .string()
       .min(8, 'Password must be at least 8 characters long')
@@ -72,6 +83,9 @@ export function Register() {
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
+    defaultValues: {
+      country: 'India',
+    },
   });
 
   const watchedPassword = watch('password', '');
@@ -85,6 +99,15 @@ export function Register() {
       email: data.email,
       phone: data.phone,
       password: data.password,
+      address: {
+        house_flat_no: data.house_flat_no,
+        street_area: data.street_area,
+        landmark: data.landmark || '',
+        city: data.city,
+        state: data.state,
+        pincode: data.pincode,
+        country: data.country,
+      },
     });
 
     setSubmitting(false);
@@ -132,6 +155,13 @@ export function Register() {
               <div className="absolute inset-0 bg-gradient-to-t from-chocolate via-chocolate/80 to-chocolate/50" />
 
               <div className="relative z-10 space-y-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-cream/85 hover:text-gold transition-colors mb-2"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back to Home</span>
+                </Link>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
                   MSP Member Access
                 </p>
@@ -260,7 +290,7 @@ export function Register() {
                           htmlFor="reg-phone"
                           className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
                         >
-                          Phone Number *
+                          Mobile Number *
                         </label>
                         <input
                           id="reg-phone"
@@ -273,6 +303,158 @@ export function Register() {
                         {errors.phone && (
                           <p className="text-xs text-red-700 mt-1">{errors.phone.message}</p>
                         )}
+                      </div>
+                    </div>
+
+                    {/* Structured Delivery Address Section */}
+                    <div className="pt-2 border-t border-beige space-y-4">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-walnut">
+                          Delivery Address
+                        </p>
+                        <p className="text-[11px] text-chocolate/65">
+                          Saved securely to your account so you can select it in one click during
+                          checkout.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label
+                            htmlFor="reg-house"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            House / Flat Number *
+                          </label>
+                          <input
+                            id="reg-house"
+                            type="text"
+                            {...register('house_flat_no')}
+                            placeholder="e.g. Flat 402, Plot 14"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.house_flat_no && (
+                            <p className="text-xs text-red-700 mt-1">
+                              {errors.house_flat_no.message}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="reg-street"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            Street / Area *
+                          </label>
+                          <input
+                            id="reg-street"
+                            type="text"
+                            {...register('street_area')}
+                            placeholder="e.g. Jubilee Hills Road No. 12"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.street_area && (
+                            <p className="text-xs text-red-700 mt-1">
+                              {errors.street_area.message}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label
+                            htmlFor="reg-landmark"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            Landmark (Optional)
+                          </label>
+                          <input
+                            id="reg-landmark"
+                            type="text"
+                            {...register('landmark')}
+                            placeholder="Near Park / Metro Station"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="reg-city"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            City *
+                          </label>
+                          <input
+                            id="reg-city"
+                            type="text"
+                            {...register('city')}
+                            placeholder="e.g. Hyderabad"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.city && (
+                            <p className="text-xs text-red-700 mt-1">{errors.city.message}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label
+                            htmlFor="reg-state"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            State *
+                          </label>
+                          <input
+                            id="reg-state"
+                            type="text"
+                            {...register('state')}
+                            placeholder="e.g. Telangana"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.state && (
+                            <p className="text-xs text-red-700 mt-1">{errors.state.message}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="reg-pincode"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            PIN Code *
+                          </label>
+                          <input
+                            id="reg-pincode"
+                            type="text"
+                            {...register('pincode')}
+                            placeholder="500033"
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.pincode && (
+                            <p className="text-xs text-red-700 mt-1">{errors.pincode.message}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="reg-country"
+                            className="block text-xs font-semibold uppercase tracking-wider text-chocolate/80 mb-1.5"
+                          >
+                            Country *
+                          </label>
+                          <input
+                            id="reg-country"
+                            type="text"
+                            {...register('country')}
+                            className="w-full px-4 py-2.5 rounded-lg border border-beige bg-cream/30 text-sm text-chocolate focus:outline-none focus:border-walnut"
+                          />
+                          {errors.country && (
+                            <p className="text-xs text-red-700 mt-1">{errors.country.message}</p>
+                          )}
+                        </div>
                       </div>
                     </div>
 

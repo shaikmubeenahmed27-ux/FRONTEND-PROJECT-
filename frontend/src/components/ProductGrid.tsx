@@ -29,16 +29,16 @@ export function ProductGrid({
 
   if (products.length === 0) {
     return (
-      <div className="bg-white border border-beige rounded-xl p-10 sm:p-14 text-center max-w-xl mx-auto shadow-card">
-        <h3 className="font-serif text-2xl font-semibold text-chocolate mb-2">
+      <div className="bg-white border border-[#E5D5C1] rounded-2xl p-10 sm:p-14 text-center max-w-xl mx-auto shadow-card">
+        <h3 className="font-display text-2xl font-semibold text-[#2E1B10] mb-2">
           {emptyTitle}
         </h3>
-        <p className="text-sm text-chocolate/70 leading-relaxed mb-6">{emptyMessage}</p>
+        <p className="font-editorial text-sm text-[#432E21]/80 leading-relaxed mb-6">{emptyMessage}</p>
         {onResetFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="px-6 py-2.5 rounded-md bg-walnut hover:bg-chocolate text-cream text-sm font-medium transition-colors"
+            className="px-6 py-2.5 rounded-full bg-[#3B2213] hover:bg-[#27150B] text-[#FAF5EE] text-sm font-semibold transition-colors"
           >
             Clear All Filters
           </button>

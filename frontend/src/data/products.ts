@@ -19,13 +19,8 @@ export const PRODUCTS: Product[] = [
     price: 58500,
     shortDescription:
       'Seasoned solid teakwood frame with contoured armrests and breathable cream linen cushions.',
-    fullDescription:
-      'Crafted from kiln-seasoned solid teakwood, the Nilambur Royal 3-Seater Sofa balances architectural clarity with generous seating depth. Brass side inlays and hand-sanded bevelled armrests highlight the natural grain, while high-density foam cushions wrapped in removable cotton-linen upholstery offer lasting comfort.',
-    images: [
-      '/images/cat-teakwood-sofa.jpg',
-      '/images/hero-living-room.jpg',
-      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/cat-teakwood-sofa.jpg'],
     material: 'Seasoned Nilambur Teakwood & Cotton-Linen Upholstery',
     dimensions: '78" W × 33" D × 32" H',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
@@ -43,13 +38,8 @@ export const PRODUCTS: Product[] = [
     price: 94000,
     shortDescription:
       'Complete 3+1+1 living room sofa ensemble in rich walnut-toned teakwood.',
-    fullDescription:
-      'Designed as the centerpiece for spacious Indian living rooms, this 3+1+1 solid teakwood suite pairs traditional mortise-and-tenon joinery with sculpted lumbar support. Each piece is finished with multi-coat hand-rubbed satin oil for deep luster and everyday durability.',
-    images: [
-      '/images/hero-living-room.jpg',
-      '/images/cat-teakwood-sofa.jpg',
-      'https://images.unsplash.com/photo-1617806372549-3b1097c6d7e2?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/hero-living-room.jpg'],
     material: 'Solid Teakwood & Textured Bouclé-Linen',
     dimensions: '3-Seater: 76" W | Lounge Chairs: 31" W × 32" D × 32" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
@@ -66,13 +56,9 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'teakwood-sofas',
     price: 42500,
     shortDescription:
-      'Compact 2-seater wooden sofa with airy vertical back slats for apartments and lounges.',
-    fullDescription:
-      'Ideal for compact living spaces, balconies, or reading corners, the Deccan Slatted Loveseat features slender tapered legs and an open spindle backrest that looks equally striking from the back or front.',
-    images: [
-      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1000&q=80',
-      '/images/cat-teakwood-sofa.jpg',
-    ],
+      'Compact 2-seater wooden sofa with sculpted teak armrests for apartments and lounges.',
+    fullDescription: '',
+    images: ['/images/products/sofa-loveseat.jpg'],
     material: 'Solid CP Teakwood & Raw Linen Fabric',
     dimensions: '56" W × 31" D × 31" H',
     colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.walnutBrown],
@@ -89,14 +75,10 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'teakwood-sofas',
     price: 112000,
     shortDescription:
-      'Generous L-shaped solid wood sectional sofa tailored for family lounging.',
-    fullDescription:
-      'Built on a reinforced solid teak perimeter frame with wide wooden side ledges for tea cups or books, the Charminar L-Shape Sectional brings modular comfort to modern family rooms. Left or right chaise orientation can be customized to your floor plan.',
-    images: [
-      'https://images.unsplash.com/photo-1617806372549-3b1097c6d7e2?auto=format&fit=crop&w=1000&q=80',
-      '/images/hero-living-room.jpg',
-    ],
-    material: 'Solid Teakwood & Stain-Resistant Linen Blend',
+      'Generous L-shaped walnut-framed solid wood sectional sofa tailored for family lounging.',
+    fullDescription: '',
+    images: ['/images/products/sofa-sectional.jpg'],
+    material: 'Solid Teakwood Wrap & Stain-Resistant Upholstery',
     dimensions: '104" W × 68" Chaise D × 31" H',
     colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
     featured: false,
@@ -105,7 +87,7 @@ export const PRODUCTS: Product[] = [
     createdAt: '2026-11-24',
   },
 
-  // 2. Takht (3 products)
+  // 2. Takht (4 products)
   {
     id: 'msp-takht-01',
     slug: 'awadh-heritage-carved-teak-takht',
@@ -115,9 +97,8 @@ export const PRODUCTS: Product[] = [
     price: 46000,
     shortDescription:
       'Low-slung solid teakwood takht with hand-turned legs and classic apron detailing.',
-    fullDescription:
-      'Rooted in Indian living traditions, the Awadh Heritage Takht brings effortless elegance to drawing rooms, verandahs, and guest alcoves. Crafted from thick-section seasoned teak planks that resist warping across seasons.',
-    images: ['/images/cat-takht.jpg', '/images/cat-divan.jpg'],
+    fullDescription: '',
+    images: ['/images/cat-takht.jpg'],
     material: 'Seasoned Solid Teakwood',
     dimensions: '72" L × 36" W × 17" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
@@ -135,9 +116,8 @@ export const PRODUCTS: Product[] = [
     price: 51500,
     shortDescription:
       'Dual-purpose traditional takht featuring concealed under-seat storage compartments.',
-    fullDescription:
-      'Combining timeless takht aesthetics with practical urban storage, the Jaipur Takht conceals spacious partitioned compartments beneath lift-up timber deck panels. Ideal for storing extra linens, bolsters, and seasonal quilts.',
-    images: ['/images/cat-takht.jpg', '/images/cat-other-furniture.jpg'],
+    fullDescription: '',
+    images: ['/images/products/takht-storage.jpg'],
     material: 'Solid Sheesham & Teakwood Trim',
     dimensions: '75" L × 38" W × 18" H',
     colors: [COLORS.naturalTeak, COLORS.honeyOak, COLORS.walnutBrown],
@@ -147,27 +127,45 @@ export const PRODUCTS: Product[] = [
     createdAt: '2026-11-05',
   },
   {
-    id: 'msp-takht-03',
-    slug: 'shantiniketan-minimal-cane-takht',
-    name: 'Shantiniketan Minimal Takht with Bolsters',
+    id: 'msp-takht-04',
+    slug: 'mewar-royal-corner-backed-teak-takht',
+    name: 'Mewar Royal Corner-Backed Teak Takht',
     category: 'Takht',
     categorySlug: 'takht',
-    price: 39500,
+    price: 54500,
     shortDescription:
-      'Clean-lined modern takht with chamfered edges and breathable slatted support.',
-    fullDescription:
-      'A contemporary interpretation of the classic baithak platform, designed with crisp bevelled rails and gentle floor clearance for effortless cleaning. Can be ordered with custom cotton-tufted mattresses and round bolsters.',
-    images: ['/images/cat-takht.jpg', '/images/hero-living-room.jpg'],
-    material: 'Solid Teakwood & Natural Oil Polish',
-    dimensions: '72" L × 34" W × 16" H',
-    colors: [COLORS.honeyOak, COLORS.rawMatte, COLORS.walnutBrown],
+      'Two-sided turned spindle gallery backrest takht tailored for drawing rooms and alcoves.',
+    fullDescription: '',
+    images: ['/images/products/takht-corner.jpg'],
+    material: 'Solid Teakwood & Turned Timber Spindles',
+    dimensions: '74" L × 36" W × 27" Corner Back H',
+    colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
     featured: false,
     bestseller: false,
     customizable: true,
-    createdAt: '2026-10-28',
+    createdAt: '2026-12-02',
+  },
+  {
+    id: 'msp-takht-05',
+    slug: 'varanasi-classic-twin-drawer-teak-takht',
+    name: 'Varanasi Classic Twin-Drawer Teak Takht',
+    category: 'Takht',
+    categorySlug: 'takht',
+    price: 49800,
+    shortDescription:
+      'Wide solid teak baithak platform with three flush front drawers and brass pulls.',
+    fullDescription: '',
+    images: ['/images/products/takht-drawers.jpg'],
+    material: 'Solid Teakwood & Antique Brass Pulls',
+    dimensions: '75" L × 38" W × 18" H',
+    colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-03',
   },
 
-  // 3. Teapoys (3 products)
+  // 3. Teapoys (5 products)
   {
     id: 'msp-teapoy-01',
     slug: 'mysore-round-carved-teak-teapoy',
@@ -177,12 +175,8 @@ export const PRODUCTS: Product[] = [
     price: 16800,
     shortDescription:
       'Round solid wood teapoy featuring a slatted lower shelf and gently curved legs.',
-    fullDescription:
-      'Hand-turned from seasoned teak and walnut-toned timber, the Mysore Round Teapoy anchors sofa seating without visual heaviness. The lower slatted shelf keeps trays, newspapers, and coasters neatly within reach.',
-    images: [
-      '/images/cat-teapoy.jpg',
-      'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/cat-teapoy.jpg'],
     material: 'Solid Teakwood & Satin Lacquer',
     dimensions: '34" Diameter × 17" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
@@ -200,12 +194,8 @@ export const PRODUCTS: Product[] = [
     price: 21500,
     shortDescription:
       'Pair of nesting solid wood center tables adaptable for entertaining or compact corners.',
-    fullDescription:
-      'Crafted as two complementary heights that tuck neatly together when space is needed, the Malabar Nesting Teapoy Duo offers flexibility for tea service and decor styling in modern living rooms.',
-    images: [
-      'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1000&q=80',
-      '/images/cat-teapoy.jpg',
-    ],
+    fullDescription: '',
+    images: ['/images/products/teapoy-nesting.jpg'],
     material: 'Solid Teakwood',
     dimensions: 'Large: 32" × 20" × 17" H | Small: 22" × 18" × 14.5" H',
     colors: [COLORS.naturalTeak, COLORS.honeyOak, COLORS.walnutBrown],
@@ -222,14 +212,10 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'teapoys',
     price: 24900,
     shortDescription:
-      'Wide rectangular wooden center table with dual soft-close drawers and brass pulls.',
-    fullDescription:
-      'Built to complement 3-seater and L-shape sofas, the Kaveri Teapoy features a wide bevel-edged tabletop, two full-extension drawers for remotes and stationery, and an open lower display deck.',
-    images: [
-      '/images/cat-teapoy.jpg',
-      'https://images.unsplash.com/photo-1565183997392-2f6f122e5912?auto=format&fit=crop&w=1000&q=80',
-    ],
-    material: 'Solid Teakwood & Antique Brass Hardware',
+      'Curved-frame walnut center table with central drawer and open side shelving.',
+    fullDescription: '',
+    images: ['/images/products/teapoy-rectangular.jpg'],
+    material: 'Solid Teakwood & Antique Brass Knob',
     dimensions: '46" L × 24" W × 17" H',
     colors: [COLORS.darkChocolate, COLORS.walnutBrown, COLORS.naturalTeak],
     featured: false,
@@ -237,8 +223,46 @@ export const PRODUCTS: Product[] = [
     customizable: true,
     createdAt: '2026-11-12',
   },
+  {
+    id: 'msp-teapoy-04',
+    slug: 'deccan-glass-top-lattice-teak-teapoy',
+    name: 'Deccan Glass-Top Sculpted Teak Teapoy',
+    category: 'Teapoys',
+    categorySlug: 'teapoys',
+    price: 22800,
+    shortDescription:
+      'Clear bevelled glass top supported on interlocking hand-shaped walnut timber legs.',
+    fullDescription: '',
+    images: ['/images/products/teapoy-glass.jpg'],
+    material: 'Solid Teakwood & 10mm Toughened Clear Glass',
+    dimensions: '44" L × 30" W × 16.5" H',
+    colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-01',
+  },
+  {
+    id: 'msp-teapoy-05',
+    slug: 'coorg-carved-square-coffee-teapoy',
+    name: 'Coorg Sculpted Solid Wood Coffee Teapoy',
+    category: 'Teapoys',
+    categorySlug: 'teapoys',
+    price: 19400,
+    shortDescription:
+      'Organic single-piece waterfall grain center table crafted in light matte oak-teak finish.',
+    fullDescription: '',
+    images: ['/images/products/teapoy-square.jpg'],
+    material: 'Seasoned Solid Ash & Teak Finish',
+    dimensions: '42" L × 26" W × 15" H',
+    colors: [COLORS.rawMatte, COLORS.honeyOak, COLORS.naturalTeak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-04',
+  },
 
-  // 4. Divans (3 products)
+  // 4. Divans (2 products)
   {
     id: 'msp-divan-01',
     slug: 'marigold-slatted-teak-divan-daybed',
@@ -248,9 +272,8 @@ export const PRODUCTS: Product[] = [
     price: 48500,
     shortDescription:
       'Graceful three-sided slatted wooden divan suited for daytime lounging and guest sleep.',
-    fullDescription:
-      'The Marigold Divan Daybed pairs crisp vertical timber slats with gently flared armrests. Designed to accommodate a standard single mattress, it transitions seamlessly from an afternoon reading sofa to an inviting guest bed.',
-    images: ['/images/cat-divan.jpg', '/images/cat-takht.jpg'],
+    fullDescription: '',
+    images: ['/images/cat-divan.jpg'],
     material: 'Solid Teakwood & Upholstered Mattress Base',
     dimensions: '78" L × 39" W × 31" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.honeyOak],
@@ -268,9 +291,8 @@ export const PRODUCTS: Product[] = [
     price: 59000,
     shortDescription:
       'Multi-functional solid wood divan with smooth pull-out guest bed or twin drawers.',
-    fullDescription:
-      'Engineered for guest bedrooms and study-cum-lounges, the Udaipur Divan includes a smooth-gliding lower trundle unit that doubles sleeping capacity on demand—or can be customized into three deep storage drawers.',
-    images: ['/images/cat-divan.jpg', '/images/bed-platform.jpg'],
+    fullDescription: '',
+    images: ['/images/products/divan-trundle.jpg'],
     material: 'Solid Teakwood & Heavy-Duty Brass Casters',
     dimensions: '79" L × 40" W × 33" H',
     colors: [COLORS.naturalTeak, COLORS.darkChocolate, COLORS.walnutBrown],
@@ -279,28 +301,8 @@ export const PRODUCTS: Product[] = [
     customizable: true,
     createdAt: '2026-10-29',
   },
-  {
-    id: 'msp-divan-03',
-    slug: 'kashmir-cane-back-lounging-divan',
-    name: 'Kashmir Cane-Back Lounging Divan',
-    category: 'Divans',
-    categorySlug: 'divans',
-    price: 44800,
-    shortDescription:
-      'Breezy woven rattan backrest framed in seasoned walnut-finished hardwood.',
-    fullDescription:
-      'Hand-woven natural cane insets breathe lightness into the Kashmir Divan, making it an enchanting focal piece for sunrooms, foyers, and master bedroom sitting corners.',
-    images: ['/images/cat-divan.jpg', '/images/cat-other-furniture.jpg'],
-    material: 'Solid Teakwood & Natural Rattan Cane',
-    dimensions: '74" L × 34" W × 30" H',
-    colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.walnutBrown],
-    featured: false,
-    bestseller: false,
-    customizable: true,
-    createdAt: '2026-11-08',
-  },
 
-  // 5. Dining Sets (3 products)
+  // 5. Dining Sets (5 products)
   {
     id: 'msp-dining-01',
     slug: 'indraprastha-6-seater-teakwood-dining-set',
@@ -310,13 +312,8 @@ export const PRODUCTS: Product[] = [
     price: 86000,
     shortDescription:
       'Expansive 6-seater solid teak dining table paired with upholstered ergonomic chairs.',
-    fullDescription:
-      'Built for memorable family meals and festive hosting, the Indraprastha Dining Set showcases a thick planked solid teak tabletop with gently chamfered edges and six supportive chairs upholstered in cream linen.',
-    images: [
-      '/images/cat-dining-set.jpg',
-      'https://images.unsplash.com/photo-1586687282406-5bd1b5936252?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/cat-dining-set.jpg'],
     material: 'Solid Teakwood & Cream Linen Seat Cushions',
     dimensions: 'Table: 70" L × 36" W × 30" H | 6 Chairs',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.darkChocolate],
@@ -334,12 +331,8 @@ export const PRODUCTS: Product[] = [
     price: 54000,
     shortDescription:
       'Space-conscious 4-seater wooden dining ensemble ideal for modern apartments.',
-    fullDescription:
-      'Designed so all four chairs tuck neatly beneath the table apron when not in use, the Coromandel 4-Seater brings solid wood warmth to intimate dining nooks without crowding walkways.',
-    images: [
-      'https://images.unsplash.com/photo-1586687282406-5bd1b5936252?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1602700113559-c7b80feaa9bf?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/products/dining-4seater.jpg'],
     material: 'Seasoned Solid Teakwood',
     dimensions: 'Table: 48" L × 34" W × 30" H | 4 Chairs',
     colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.walnutBrown],
@@ -351,28 +344,62 @@ export const PRODUCTS: Product[] = [
   {
     id: 'msp-dining-03',
     slug: 'verandah-8-seater-banquet-dining-suite',
-    name: 'Verandah 8-Seater Bench & Chair Dining Suite',
+    name: 'Verandah 8-Seater Banquet Dining Suite',
     category: 'Dining Sets',
     categorySlug: 'dining-sets',
     price: 118000,
     shortDescription:
-      'Grand 8-seater teakwood dining table featuring six chairs and one solid timber bench.',
-    fullDescription:
-      'Combining six classic spindle-back dining chairs with a long solid-plank dining bench, the Verandah Suite effortlessly hosts large family gatherings while highlighting dramatic continuous wood grain.',
-    images: [
-      'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1000&q=80',
-      '/images/cat-dining-set.jpg',
-    ],
+      'Generous planked solid oak-teak dining table with sculpted comfort seating.',
+    fullDescription: '',
+    images: ['/images/products/dining-8seater.jpg'],
     material: 'Solid Teakwood & Matte Polyurethane Seal',
-    dimensions: 'Table: 84" L × 40" W × 30" H | 6 Chairs + 1 Bench',
+    dimensions: 'Table: 84" L × 40" W × 30" H | 6–8 Chairs',
     colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
     featured: false,
     bestseller: true,
     customizable: true,
     createdAt: '2026-11-16',
   },
+  {
+    id: 'msp-dining-04',
+    slug: 'mysore-round-4-seater-pedestal-dining-set',
+    name: 'Mysore Round 4-Seater Pedestal Dining Set',
+    category: 'Dining Sets',
+    categorySlug: 'dining-sets',
+    price: 61500,
+    shortDescription:
+      'Circular central-pedestal teakwood table paired with four wrap-around dining chairs.',
+    fullDescription: '',
+    images: ['/images/products/dining-round.jpg'],
+    material: 'Solid Seasoned Teakwood',
+    dimensions: 'Table: 46" Diameter × 30" H | 4 Chairs',
+    colors: [COLORS.naturalTeak, COLORS.honeyOak, COLORS.walnutBrown],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-03',
+  },
+  {
+    id: 'msp-dining-05',
+    slug: 'chettinad-cane-back-6-seater-teak-dining-set',
+    name: 'Chettinad Cane-Back 6-Seater Teak Dining Set',
+    category: 'Dining Sets',
+    categorySlug: 'dining-sets',
+    price: 92000,
+    shortDescription:
+      'Hand-woven rattan backrest dining chairs framed around a planked solid teakwood table.',
+    fullDescription: '',
+    images: ['/images/products/dining-cane.jpg'],
+    material: 'Solid Teakwood, Natural Rattan Cane & Linen Pads',
+    dimensions: 'Table: 72" L × 38" W × 30" H | 6 Cane Chairs',
+    colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-05',
+  },
 
-  // 6. Beds (4 products)
+  // 6. Beds (5 products)
   {
     id: 'msp-bed-01',
     slug: 'sandalwood-slatted-king-teak-bed',
@@ -382,13 +409,8 @@ export const PRODUCTS: Product[] = [
     price: 68500,
     shortDescription:
       'Architectural king-size wooden bed with vertical slatted headboard and sturdy joinery.',
-    fullDescription:
-      'The Sandalwood King Bed creates a serene bedroom centerpiece with its rhythm of vertical teakwood headboard slats and recessed shadow-gap base. Available with or without concealed box storage.',
-    images: [
-      '/images/cat-bed.jpg',
-      '/images/bed-platform.jpg',
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/cat-bed.jpg'],
     material: 'Solid Seasoned Teakwood',
     dimensions: '84" L × 76" W × 42" Headboard H (King 72" × 78" Mattress)',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
@@ -406,12 +428,8 @@ export const PRODUCTS: Product[] = [
     price: 62000,
     shortDescription:
       'Low-profile queen platform bed with heavy-duty hydraulic lift storage compartment.',
-    fullDescription:
-      'Engineered with soft-lift pneumatic pistons for effortless access to the full under-bed storage bay, the Kaveri Queen Bed pairs clean modern proportions with deeply practical bedroom organization.',
-    images: [
-      '/images/bed-platform.jpg',
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/bed-platform.jpg'],
     material: 'Solid Teakwood Frame & Marine-Grade Ply Deck',
     dimensions: '83" L × 64" W × 38" H (Queen 60" × 78" Mattress)',
     colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
@@ -429,9 +447,8 @@ export const PRODUCTS: Product[] = [
     price: 96500,
     shortDescription:
       'Statement king-size four-poster wooden bed with clean contemporary canopy rails.',
-    fullDescription:
-      'A refined silhouette that brings quiet architectural drama to high-ceilinged bedrooms. Crafted from full-length solid teak posts interlocked with brass-pinned corner joints for absolute rigidity.',
-    images: ['/images/bed-poster.jpg', '/images/cat-bed.jpg'],
+    fullDescription: '',
+    images: ['/images/bed-poster.jpg'],
     material: 'Solid Nilambur Teakwood',
     dimensions: '85" L × 76" W × 82" Poster H',
     colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
@@ -448,23 +465,38 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'beds',
     price: 49500,
     shortDescription:
-      'Streamlined Japanese-inspired solid wood platform bed with rounded corners.',
-    fullDescription:
-      'Crafted for calm minimalist bedrooms, the Verve Platform Bed sits close to the floor on sturdy inset legs with smoothly rounded edge profiles that protect shins and showcase continuous grain.',
-    images: [
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80',
-      '/images/bed-platform.jpg',
-    ],
-    material: 'Solid Teakwood',
-    dimensions: '82" L × 65" W × 34" H',
+      'Low-profile solid wood platform bed with sculpted apron rails and tapered legs.',
+    fullDescription: '',
+    images: ['/images/products/bed-minimal.jpg'],
+    material: 'Solid Sheesham & Teakwood',
+    dimensions: '82" L × 65" W × 16" Frame H',
     colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.rawMatte],
     featured: false,
     bestseller: false,
     customizable: true,
     createdAt: '2026-10-25',
   },
+  {
+    id: 'msp-bed-05',
+    slug: 'malabar-upholstered-headboard-king-teak-bed',
+    name: 'Malabar Shelved-Headboard Walnut Bed',
+    category: 'Beds',
+    categorySlug: 'beds',
+    price: 74500,
+    shortDescription:
+      'King-size walnut bed with recessed bedside headboard compartments and wide timber base.',
+    fullDescription: '',
+    images: ['/images/products/bed-upholstered.jpg'],
+    material: 'Seasoned Walnut-Toned Hardwood',
+    dimensions: '85" L × 76" W × 40" H',
+    colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-06',
+  },
 
-  // 7. Wooden Cupboards (3 products)
+  // 7. Wooden Cupboards (5 products)
   {
     id: 'msp-cupboard-01',
     slug: 'nizam-glass-front-walnut-crockery-cupboard',
@@ -474,9 +506,8 @@ export const PRODUCTS: Product[] = [
     price: 52500,
     shortDescription:
       'Tall solid wood display cupboard featuring clear toughened glass doors and brass pulls.',
-    fullDescription:
-      'Showcase fine dinnerware, heirlooms, and curated ceramics inside the Nizam Crockery Cupboard. Upper glass-framed shelves combine with lower closed cabinetry and two utility drawers.',
-    images: ['/images/cat-cupboard.jpg', '/images/cat-wardrobe.jpg'],
+    fullDescription: '',
+    images: ['/images/cat-cupboard.jpg'],
     material: 'Solid Teakwood, Toughened Glass & Cast Brass Hardware',
     dimensions: '38" W × 18" D × 74" H',
     colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
@@ -494,9 +525,8 @@ export const PRODUCTS: Product[] = [
     price: 44000,
     shortDescription:
       'Breathable slatted wooden cupboard ideal for linens, towels, and pantry storage.',
-    fullDescription:
-      'Designed with classic louvered timber door panels that promote natural airflow, the Kolar Cupboard keeps folded linens and home essentials fresh and neatly sorted across five adjustable shelves.',
-    images: ['/images/cat-cupboard.jpg', '/images/cat-other-furniture.jpg'],
+    fullDescription: '',
+    images: ['/images/products/cupboard-louvered.jpg'],
     material: 'Seasoned Solid Teakwood',
     dimensions: '36" W × 17" D × 70" H',
     colors: [COLORS.naturalTeak, COLORS.honeyOak, COLORS.walnutBrown],
@@ -514,9 +544,8 @@ export const PRODUCTS: Product[] = [
     price: 41500,
     shortDescription:
       'Horizontal four-door dining sideboard cupboard with generous serving top.',
-    fullDescription:
-      'Sized for dining rooms and living walls, the Golconda Sideboard offers four concealed compartments and top cutlery drawers beneath a seamless solid wood top perfect for art, lamps, or buffet service.',
-    images: ['/images/cat-cupboard.jpg', '/images/cat-dining-set.jpg'],
+    fullDescription: '',
+    images: ['/images/products/cupboard-sideboard.jpg'],
     material: 'Solid Teakwood & Soft-Close Hinges',
     dimensions: '62" W × 18" D × 34" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
@@ -525,8 +554,46 @@ export const PRODUCTS: Product[] = [
     customizable: true,
     createdAt: '2026-11-11',
   },
+  {
+    id: 'msp-cupboard-04',
+    slug: 'hampi-solid-timber-3-drawer-sideboard',
+    name: 'Hampi Solid Timber 3-Drawer Sideboard',
+    category: 'Wooden Cupboards',
+    categorySlug: 'wooden-cupboards',
+    price: 48500,
+    shortDescription:
+      'Natural rough-sawn solid timber sideboard featuring twin side cupboards and three center drawers.',
+    fullDescription: '',
+    images: ['/images/products/cupboard-cane.jpg'],
+    material: 'Solid Seasoned Mango & Teakwood Trim',
+    dimensions: '56" W × 18" D × 33" H',
+    colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.walnutBrown],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-03',
+  },
+  {
+    id: 'msp-cupboard-05',
+    slug: 'coorg-dark-mango-utility-cupboard',
+    name: 'Coorg Dark Mango Utility Cupboard',
+    category: 'Wooden Cupboards',
+    categorySlug: 'wooden-cupboards',
+    price: 39500,
+    shortDescription:
+      'Compact solid timber utility cupboard combining a single door bay with three deep drawers.',
+    fullDescription: '',
+    images: ['/images/products/cupboard-arched.jpg'],
+    material: 'Solid Mango & Walnut Finish Hardwood',
+    dimensions: '38" W × 17" D × 34" H',
+    colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-07',
+  },
 
-  // 8. Wooden Wardrobes (3 products)
+  // 8. Wooden Wardrobes (2 products)
   {
     id: 'msp-wardrobe-01',
     slug: 'rajmahal-fluted-3-door-teak-wardrobe',
@@ -536,9 +603,8 @@ export const PRODUCTS: Product[] = [
     price: 89500,
     shortDescription:
       'Full-height 3-door solid teakwood almirah with subtle vertical fluting and brass handles.',
-    fullDescription:
-      'Engineered for effortless master-bedroom organization, the Rajmahal 3-Door Wardrobe integrates a double hanging section, lockable valuables drawer, adjustable saree/folded garment shelves, and soft-close European hinges.',
-    images: ['/images/cat-wardrobe.jpg', '/images/cat-cupboard.jpg'],
+    fullDescription: '',
+    images: ['/images/cat-wardrobe.jpg'],
     material: 'Solid Teakwood Frame & Veneered Hardwood Panels',
     dimensions: '60" W × 22" D × 82" H',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.darkChocolate],
@@ -548,39 +614,18 @@ export const PRODUCTS: Product[] = [
     createdAt: '2026-11-27',
   },
   {
-    id: 'msp-wardrobe-02',
-    slug: 'nalanda-2-door-mirror-almirah',
-    name: 'Nalanda 2-Door Classic Wooden Almirah',
-    category: 'Wooden Wardrobes',
-    categorySlug: 'wooden-wardrobes',
-    price: 58000,
-    shortDescription:
-      'Compact 2-door solid wood wardrobe with full hanging rod and twin lower drawers.',
-    fullDescription:
-      'Tailored for guest bedrooms and compact apartments, the Nalanda 2-Door Almirah delivers dependable solid-wood longevity with two wide lower drawers and optional interior dressing mirror.',
-    images: ['/images/cat-wardrobe.jpg', '/images/cat-bed.jpg'],
-    material: 'Solid Teakwood & Brass Lockset',
-    dimensions: '40" W × 21" D × 78" H',
-    colors: [COLORS.walnutBrown, COLORS.honeyOak, COLORS.naturalTeak],
-    featured: false,
-    bestseller: false,
-    customizable: true,
-    createdAt: '2026-11-04',
-  },
-  {
     id: 'msp-wardrobe-03',
     slug: 'palace-4-door-loft-wooden-wardrobe',
-    name: 'Palace 4-Door Wardrobe with Overhead Loft',
+    name: 'Palace 4-Door Wardrobe with Lower Drawers',
     category: 'Wooden Wardrobes',
     categorySlug: 'wooden-wardrobes',
     price: 124000,
     shortDescription:
-      'Expansive his-and-hers 4-door wardrobe with integrated overhead luggage loft.',
-    fullDescription:
-      'Built to custom room heights, the Palace 4-Door Wardrobe maximizes floor-to-ceiling bedroom storage with dedicated hanging zones, partitioned drawers, and an overhead loft for suitcases.',
-    images: ['/images/cat-wardrobe.jpg', '/images/bed-poster.jpg'],
+      'Expansive 4-door dark walnut wardrobe featuring hanging bays, shelving, and four drawers.',
+    fullDescription: '',
+    images: ['/images/products/wardrobe-4door-loft.jpg'],
     material: 'Solid Teakwood & Seasoned Hardwood Core',
-    dimensions: '78" W × 23" D × 92" H',
+    dimensions: '76" W × 22" D × 82" H',
     colors: [COLORS.darkChocolate, COLORS.walnutBrown, COLORS.naturalTeak],
     featured: false,
     bestseller: false,
@@ -598,12 +643,8 @@ export const PRODUCTS: Product[] = [
     price: 34500,
     shortDescription:
       'Refined home-office writing table with two stationery drawers and matching wooden chair.',
-    fullDescription:
-      'Created for focused work-from-home days and quiet study corners, the Vidya Desk provides a generous 48-inch work surface, concealed cable slot, and an ergonomically angled chair with cushioned seat.',
-    images: [
-      'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/products/table-desk.jpg'],
     material: 'Solid Teakwood & Upholstered Fabric Seat',
     dimensions: 'Desk: 48" W × 24" D × 30" H | Chair: 19" W × 20" D × 33" H',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
@@ -621,12 +662,8 @@ export const PRODUCTS: Product[] = [
     price: 19800,
     shortDescription:
       'Ergonomic single-seater solid wood accent armchair with curved backrest.',
-    fullDescription:
-      'Equally at home beside a living room sofa or in a sunlit bedroom reading nook, the Kaveri Lounge Chair showcases steam-bent curves and hand-shaped armrests that cradle you comfortably.',
-    images: [
-      'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1602700113559-c7b80feaa9bf?auto=format&fit=crop&w=1000&q=80',
-    ],
+    fullDescription: '',
+    images: ['/images/products/table-armchair.jpg'],
     material: 'Solid Teakwood & Cotton Upholstery',
     dimensions: '26" W × 28" D × 31" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.honeyOak],
@@ -643,46 +680,38 @@ export const PRODUCTS: Product[] = [
     categorySlug: 'tables-and-chairs',
     price: 46500,
     shortDescription:
-      'Spacious executive hardwood table with lockable pedestal drawers for offices.',
-    fullDescription:
-      'Designed for home studies and private executive cabins, featuring a thick solid timber top, integrated wire management hatch, and a three-drawer lockable side pedestal.',
-    images: [
-      'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf?auto=format&fit=crop&w=1000&q=80',
-    ],
+      'Spacious walnut study and cabin worktable with clean full-height privacy modesty panel.',
+    fullDescription: '',
+    images: ['/images/products/table-executive.jpg'],
     material: 'Solid Walnut-Stained Teakwood',
     dimensions: '60" W × 30" D × 30" H',
-    colors: [COLORS.darkChocolate, COLORS.walnutBrown, COLORS.naturalTeak],
+    colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
     featured: false,
     bestseller: false,
     customizable: true,
     createdAt: '2026-11-02',
   },
   {
-    id: 'msp-table-04',
-    slug: 'madras-pair-accent-dining-chairs',
-    name: 'Madras Accent Chair Set (Pair of 2)',
+    id: 'msp-table-05',
+    slug: 'artisan-cane-back-teak-rocking-chair',
+    name: 'Artisan Slatted Teak Rocking Chair',
     category: 'Tables & Chairs',
     categorySlug: 'tables-and-chairs',
-    price: 23000,
+    price: 26800,
     shortDescription:
-      'Matched pair of solid wood chairs with plush upholstered seats for dining or study.',
-    fullDescription:
-      'Sold as a matched pair, the Madras Accent Chairs offer supportive lumbar curvature, mortised leg stretchers for extra strength, and easy-to-clean neutral linen seat pads.',
-    images: [
-      'https://images.unsplash.com/photo-1602700113559-c7b80feaa9bf?auto=format&fit=crop&w=1000&q=80',
-      'https://images.unsplash.com/photo-1586687282406-5bd1b5936252?auto=format&fit=crop&w=1000&q=80',
-    ],
-    material: 'Solid Teakwood & Linen Blend',
-    dimensions: '20" W × 21" D × 34" H (Each)',
-    colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
+      'Balanced solid teakwood verandah and bedroom rocking chair with contoured curved slats.',
+    fullDescription: '',
+    images: ['/images/products/table-rocking-chair.jpg'],
+    material: 'Seasoned Solid Teakwood',
+    dimensions: '27" W × 36" D × 39" H',
+    colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
     featured: false,
     bestseller: false,
     customizable: true,
-    createdAt: '2026-10-30',
+    createdAt: '2026-12-06',
   },
 
-  // 10. Other Furniture (3 products)
+  // 10. Other Furniture (6 products)
   {
     id: 'msp-other-01',
     slug: 'foyer-rattan-console-table-and-bench',
@@ -692,9 +721,8 @@ export const PRODUCTS: Product[] = [
     price: 36500,
     shortDescription:
       'Slender entryway console table with woven cane accents and matching foyer bench.',
-    fullDescription:
-      'Set a gracious first impression at your entrance with this handcrafted solid teakwood console and tuck-under bench. Brass pulls and breathable rattan drawer fronts pair heritage warmth with everyday key-and-shoe convenience.',
-    images: ['/images/cat-other-furniture.jpg', '/images/cat-teapoy.jpg'],
+    fullDescription: '',
+    images: ['/images/cat-other-furniture.jpg'],
     material: 'Solid Teakwood, Natural Cane & Brass',
     dimensions: 'Console: 46" W × 15" D × 31" H | Bench: 40" W × 14" D × 18" H',
     colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
@@ -706,17 +734,16 @@ export const PRODUCTS: Product[] = [
   {
     id: 'msp-other-02',
     slug: 'sahitya-tall-teakwood-open-bookshelf',
-    name: 'Sahitya Tall Teakwood Open Bookshelf',
+    name: 'Sahitya Tall Walnut Geometric Bookshelf',
     category: 'Other Furniture',
     categorySlug: 'other-furniture',
     price: 38900,
     shortDescription:
-      'Five-tier open wooden bookcase with lower cabinet doors for libraries and studies.',
-    fullDescription:
-      'Crafted with thick non-sagging solid wood shelves, the Sahitya Bookshelf showcases personal libraries and collectibles above while keeping files and cables neatly tucked inside lower shuttered doors.',
-    images: ['/images/cat-cupboard.jpg', '/images/cat-other-furniture.jpg'],
-    material: 'Solid Teakwood',
-    dimensions: '34" W × 14" D × 72" H',
+      'Modern staggered open display shelves paired with walnut-grain closed cubby doors.',
+    fullDescription: '',
+    images: ['/images/products/other-bookshelf.jpg'],
+    material: 'Solid Hardwood & Walnut Finish',
+    dimensions: '32" W × 14" D × 68" H',
     colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.darkChocolate],
     featured: false,
     bestseller: true,
@@ -726,24 +753,77 @@ export const PRODUCTS: Product[] = [
   {
     id: 'msp-other-03',
     slug: 'aangan-solid-wood-tv-media-unit',
-    name: 'Aangan Solid Teak TV & Media Console',
+    name: 'Aangan Rattan-Cane Teak TV Console',
     category: 'Other Furniture',
     categorySlug: 'other-furniture',
     price: 43000,
     shortDescription:
-      'Low-slung living room entertainment console with slatted doors and cable routing.',
-    fullDescription:
-      'Designed for modern living rooms, the Aangan Media Console houses set-top boxes behind remote-friendly slatted timber shutters alongside two wide side drawers for accessories.',
-    images: [
-      '/images/cat-other-furniture.jpg',
-      'https://images.unsplash.com/photo-1565183997392-2f6f122e5912?auto=format&fit=crop&w=1000&q=80',
-    ],
-    material: 'Solid Teakwood & Brass Knobs',
-    dimensions: '64" W × 18" D × 22" H',
-    colors: [COLORS.walnutBrown, COLORS.darkChocolate, COLORS.naturalTeak],
+      'Low-slung natural oak-teak entertainment unit with woven rattan cane cabinet doors.',
+    fullDescription: '',
+    images: ['/images/products/other-tv-unit.jpg'],
+    material: 'Solid Teakwood & Natural Rattan Cane',
+    dimensions: '62" W × 17" D × 22" H',
+    colors: [COLORS.honeyOak, COLORS.naturalTeak, COLORS.walnutBrown],
     featured: false,
     bestseller: false,
     customizable: true,
     createdAt: '2026-11-07',
+  },
+  {
+    id: 'msp-other-04',
+    slug: 'deccan-carved-teakwood-pooja-mandir',
+    name: 'Deccan Carved Hardwood Pooja Mandir',
+    category: 'Other Furniture',
+    categorySlug: 'other-furniture',
+    price: 34900,
+    shortDescription:
+      'Traditional carved lattice-door solid wood home temple mandir with flared shrine base.',
+    fullDescription: '',
+    images: ['/images/products/other-mandir.jpg'],
+    material: 'Seasoned Solid Sheesham & Teakwood',
+    dimensions: '30" W × 18" D × 38" H',
+    colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-04',
+  },
+  {
+    id: 'msp-other-05',
+    slug: 'malabar-solid-teak-entry-shoe-cabinet-bench',
+    name: 'Malabar Walnut Entryway Shoe Cabinet',
+    category: 'Other Furniture',
+    categorySlug: 'other-furniture',
+    price: 27500,
+    shortDescription:
+      'Tall entryway footwear organizer combining three open shoe racks with a closed side tower.',
+    fullDescription: '',
+    images: ['/images/products/other-shoerack.jpg'],
+    material: 'Walnut-Stained Hardwood & Brushed Metal Handles',
+    dimensions: '38" W × 15" D × 40" H',
+    colors: [COLORS.walnutBrown, COLORS.naturalTeak, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-09',
+  },
+  {
+    id: 'msp-other-06',
+    slug: 'jodhpur-carved-multi-drawer-accent-chest',
+    name: 'Jodhpur Carved Multi-Drawer Accent Chest',
+    category: 'Other Furniture',
+    categorySlug: 'other-furniture',
+    price: 32500,
+    shortDescription:
+      'Artisan solid mango wood accent chest with patterned embossed & bone-inlay drawers.',
+    fullDescription: '',
+    images: ['/images/products/other-craft-chest.jpg'],
+    material: 'Solid Mango Wood, Brass Embossing & Inlay Work',
+    dimensions: '36" W × 16" D × 34" H',
+    colors: [COLORS.naturalTeak, COLORS.walnutBrown, COLORS.honeyOak],
+    featured: false,
+    bestseller: false,
+    customizable: true,
+    createdAt: '2026-12-10',
   },
 ];

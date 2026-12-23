@@ -17,7 +17,7 @@ const supabaseAnonKey = (
   ''
 ).trim();
 
-export interface SupabaseConfig {
+interface SupabaseConfig {
   url: string;
   anonKey: string;
   isConfigured: boolean;
@@ -94,7 +94,7 @@ export const supabase: SupabaseClient | null = SUPABASE_CONFIG.isConfigured
     })
   : null;
 
-export type DataSourceMode = 'sample-local' | 'supabase';
+type DataSourceMode = 'sample-local' | 'supabase';
 
 export function getActiveDataSource(): DataSourceMode {
   return SUPABASE_CONFIG.isConfigured ? 'supabase' : 'sample-local';

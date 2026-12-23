@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, CreditCard, MapPin, Package } from 'lucide-react';
 import { CustomerAccountLayout } from '../components/CustomerAccountLayout';
+import { OrderTracker } from '../components/OrderTracker';
 import { SeoHead } from '../components/SeoHead';
 import { apiRequest } from '../config/api';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../store/authStore';
 import { CustomerOrder, PaymentTransaction } from '../types';
 import { formatINR } from '../utils/format';
+import { getEstimatedDeliveryDates } from '../utils/orderTracking';
 
 export function OrderDetails() {
   const { orderId } = useParams<{ orderId: string }>();
+  const location = useLocation();
+  const fallbackOrder = (location.state as { fallbackOrder?: CustomerOrder } | null)?.fallbackOrder ?? null;
   const { user, session } = useAuthStore();
-  const [order, setOrder] = useState<CustomerOrder | null>(null);
+  const [order, setOrder] = useState<CustomerOrder | null>(fallbackOrder);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!fallbackOrder);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +77,15 @@ export function OrderDetails() {
     };
   }, [orderId, user, session]);
 
+  useEffect(() => {
+    if (!loading && order && location.hash === '#tracking') {
+      const target = document.getElementById('tracking');
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [loading, order, location.hash]);
+
   return (
     <>
       <SeoHead title={order ? `Order ${order.order_number}` : 'Order Details'} />
@@ -115,7 +128,10 @@ export function OrderDetails() {
                 </h2>
                 <p className="text-xs text-chocolate/65 inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  {new Date(order.created_at).toLocaleString('en-IN')}
+                  Placed on {new Date(order.created_at).toLocaleString('en-IN')} ·{' '}
+                  <strong className="text-[#256D4B]">
+                    Est. Delivery: {getEstimatedDeliveryDates(order.created_at, order.status).shortDateLabel}
+                  </strong>
                 </p>
               </div>
 
@@ -137,6 +153,9 @@ export function OrderDetails() {
               </div>
             </div>
 
+            {/* Interactive Order Tracking & Delivery Schedule */}
+            <OrderTracker id="tracking" order={order} />
+
             {/* Address & Payment Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl border border-beige p-6 shadow-card space-y-2">
@@ -144,16 +163,28 @@ export function OrderDetails() {
                   <MapPin className="w-4 h-4 text-walnut" />
                   <span>Delivery Address</span>
                 </h3>
-                {order.shipping_address && order.shipping_address.address_line ? (
+                {order.shipping_address &&
+                (order.shipping_address.address_line ||
+                  order.shipping_address.house_flat_no ||
+                  order.shipping_address.street_area) ? (
                   <div className="text-sm text-chocolate/80 space-y-1">
                     <p className="font-semibold text-chocolate">
                       {order.shipping_address.full_name}
                     </p>
-                    <p>{order.shipping_address.address_line}</p>
                     <p>
-                      {order.shipping_address.city}{' '}
+                      {[
+                        order.shipping_address.house_flat_no,
+                        order.shipping_address.street_area,
+                        order.shipping_address.landmark,
+                      ]
+                        .filter(Boolean)
+                        .join(', ') || order.shipping_address.address_line}
+                    </p>
+                    <p>
+                      {order.shipping_address.city}
                       {order.shipping_address.state ? `, ${order.shipping_address.state}` : ''} –{' '}
                       {order.shipping_address.pincode}
+                      {order.shipping_address.country ? `, ${order.shipping_address.country}` : ''}
                     </p>
                     <p className="text-xs text-chocolate/65">
                       Phone: {order.shipping_address.phone}
@@ -174,10 +205,20 @@ export function OrderDetails() {
                 <p className="text-xs text-chocolate/80">
                   Method: <strong className="uppercase">{order.payment_method || 'razorpay'}</strong>
                 </p>
-                {order.razorpay_payment_id && (
+                {(order.payment_transaction_id || order.razorpay_payment_id) && (
                   <p className="text-xs text-chocolate/75 font-mono">
-                    Payment ID: {order.razorpay_payment_id}
+                    Transaction ID: {order.payment_transaction_id || order.razorpay_payment_id}
                   </p>
+                )}
+                {order.payment_status !== 'Paid' && order.payment_method === 'upi' && (
+                  <div className="pt-2">
+                    <Link
+                      to={`/payment/${order.id}`}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-walnut hover:bg-chocolate text-cream text-xs font-semibold"
+                    >
+                      Open Dynamic UPI QR Payment
+                    </Link>
+                  </div>
                 )}
                 {transactions.length > 0 && (
                   <div className="pt-2 space-y-1.5 border-t border-beige">

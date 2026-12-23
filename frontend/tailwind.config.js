@@ -16,8 +16,10 @@ export default {
         "walnut-light": "#734B36",
       },
       fontFamily: {
+        display: ['"Cormorant Garamond"', '"Playfair Display"', "Georgia", "serif"],
         serif: ['"Playfair Display"', "Georgia", "serif"],
-        sans: ['"Inter"', "system-ui", "-apple-system", "sans-serif"],
+        editorial: ['"DM Sans"', '"Inter"', "system-ui", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', '"Inter"', "system-ui", "-apple-system", "sans-serif"],
       },
       boxShadow: {
         soft: "0 10px 30px -10px rgba(48, 32, 23, 0.08)",

@@ -13,10 +13,19 @@ export const ENV = {
   supabaseServiceRoleKey: (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
   razorpayKeyId: (process.env.RAZORPAY_KEY_ID || '').trim(),
   razorpayKeySecret: (process.env.RAZORPAY_KEY_SECRET || '').trim(),
+  razorpayWebhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim(),
+  merchantUpiId: (process.env.MERCHANT_UPI_ID || '').trim(),
+  merchantBusinessName: (process.env.MERCHANT_BUSINESS_NAME || 'MSP FURNITURES').trim(),
   get isSupabaseConfigured(): boolean {
     return Boolean(this.supabaseUrl && this.supabaseAnonKey);
   },
   get isRazorpayConfigured(): boolean {
     return Boolean(this.razorpayKeyId && this.razorpayKeySecret);
+  },
+  get isWebhookConfigured(): boolean {
+    return Boolean(this.razorpayWebhookSecret);
+  },
+  get isUpiQrConfigured(): boolean {
+    return Boolean(this.merchantUpiId);
   },
 };

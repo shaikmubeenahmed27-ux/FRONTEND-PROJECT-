@@ -1,192 +1,169 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, Compass, Hammer, Layers, ShieldCheck } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { BUSINESS_CONFIG } from '../config/business';
+import { ArrowRight, User, Users } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { TEAM_MEMBERS, type TeamMember } from '../config/team';
 import { WhatsAppButton } from '../components/WhatsAppButton';
 import { SeoHead } from '../components/SeoHead';
+import { LUXURY_EASE, TiltCard } from '../components/MotionPrimitives';
+
+function TeamMemberCard({ member, idx }: { member: TeamMember; idx: number }) {
+  const prefersReducedMotion = useReducedMotion();
+  const hasImage = Boolean(member.image && member.image.trim().length > 0);
+
+  return (
+    <motion.div
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, margin: '-30px' }}
+      transition={{
+        duration: 0.35,
+        delay: Math.min(idx * 0.04, 0.2),
+        ease: LUXURY_EASE,
+      }}
+      className="h-full"
+    >
+      <TiltCard
+        maxTilt={3}
+        className="group h-full bg-white rounded-2xl border border-[#E5D5C1] shadow-card hover:shadow-elevated transition-all duration-300 overflow-hidden flex flex-col"
+      >
+        <div className="relative aspect-[10/11] w-full overflow-hidden bg-[#F3E2CD]/45 border-b border-[#E5D5C1]/60">
+          {hasImage ? (
+            <img
+              src={member.image}
+              alt={`${member.name} — ${member.role}`}
+              loading="lazy"
+              className={`w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
+                member.isPortrait ? 'object-top' : 'object-center'
+              }`}
+            />
+          ) : (
+            <div
+              aria-label={`${member.name} photo placeholder`}
+              className="w-full h-full flex items-center justify-center bg-[#F4E9D8]"
+            >
+              <div className="w-20 h-20 rounded-full border border-dashed border-[#CBB08E] bg-[#FAF4EC]/75 flex items-center justify-center">
+                <User className="w-9 h-9 text-[#967848]/60 stroke-[1.35]" aria-hidden="true" />
+              </div>
+            </div>
+          )}
+
+          <span
+            className={`absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider shadow-sm ${
+              member.group === 'leadership'
+                ? 'bg-[#3B2213]/90 text-[#F5DFB8] border border-[#E7BA72]/40'
+                : member.group === 'managers'
+                  ? 'bg-[#FAF4EC]/95 text-[#5B3826] border border-[#D4B894]'
+                  : 'bg-white/95 text-[#2E1B10] border border-[#E5D5C1]'
+            }`}
+          >
+            {member.badge}
+          </span>
+        </div>
+
+        <div className="p-5 flex-1 flex flex-col justify-center">
+          <h3 className="font-display text-xl font-semibold text-[#2E1B10] leading-snug">
+            {member.name}
+          </h3>
+          <p className="text-xs font-medium text-[#845326] mt-1">{member.role}</p>
+        </div>
+      </TiltCard>
+    </motion.div>
+  );
+}
 
 export function About() {
+  const prefersReducedMotion = useReducedMotion();
+
+  const leadershipMembers = TEAM_MEMBERS.filter((m) => m.group === 'leadership');
+  const managerMembers = TEAM_MEMBERS.filter((m) => m.group === 'managers');
+  const staffMembers = TEAM_MEMBERS.filter((m) => m.group === 'staff');
+
   return (
-    <>
+    <div className="bg-[#FAF4EC]">
       <SeoHead
         title="About Us"
-        description="Learn about MSP FURNITURES — our woodworking philosophy, commitment to seasoned timber quality, and bespoke furniture solutions."
+        description="Meet the people behind MSP FURNITURES — Founder, Co-Founder, Managers, and Workshop Staff crafting solid wooden furniture."
       />
 
-      {/* Header */}
-      <section className="bg-chocolate text-cream py-16 sm:py-24 border-b border-walnut/40">
-        <div className="editorial-container">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold mb-3">
-              About MSP FURNITURES
-            </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-white leading-tight">
-              Crafting Comfort. Creating Beautiful Spaces.
+      {/* The People Behind MSP FURNITURES */}
+      <section className="pt-10 sm:pt-14 pb-10 sm:pb-14 bg-[#FAF4EC]">
+        <div className="editorial-container space-y-12">
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: LUXURY_EASE }}
+          >
+            <h1 className="inline-flex items-center gap-2 font-display text-3xl sm:text-4xl font-semibold text-[#2E1B10]">
+              <Users className="w-6 h-6 text-[#845326]" aria-hidden="true" />
+              <span>The People Behind MSP</span>
             </h1>
-            <p className="mt-5 text-base sm:text-lg text-beige/85 leading-relaxed">
-              {BUSINESS_CONFIG.description}
-            </p>
-          </div>
-        </div>
-      </section>
+          </motion.div>
 
-      {/* Our Story */}
-      <section className="section-padding bg-cream">
-        <div className="editorial-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="lg:col-span-6 space-y-5"
-            >
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
-                Our Story
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-chocolate">
-                Honest Timber, Thoughtful Living
+          {/* Tier 1: Founder & Co-Founder (left-aligned heading row, centered side-by-side cards) */}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-semibold text-[#2E1B10]">
+                Founder &amp; Co-Founder
               </h2>
-              <p className="text-base text-chocolate/80 leading-relaxed">
-                MSP FURNITURES was built around a clear belief: everyday furniture should feel
-                warm, dependable, and deeply personal to the spaces where families gather and
-                professionals work.
-              </p>
-              <p className="text-sm sm:text-base text-chocolate/75 leading-relaxed">
-                Rather than treating furniture as disposable decor, we focus on solid wooden
-                frames, balanced proportions, and practical comfort—offering both curated showroom
-                designs and made-to-order pieces tailored around your home or office layout.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="lg:col-span-6"
-            >
-              <div className="rounded-2xl overflow-hidden border border-beige shadow-elevated">
-                <img
-                  src="/images/hero-living-room.jpg"
-                  alt="Warm living room styled with MSP FURNITURES teakwood pieces"
-                  className="w-full aspect-[4/3] object-cover"
-                />
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Our Craftsmanship */}
-      <section className="section-padding bg-white border-y border-beige">
-        <div className="editorial-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6 lg:order-1">
-              <div className="rounded-2xl overflow-hidden border border-beige shadow-elevated">
-                <img
-                  src="/images/workshop-craftsmanship.jpg"
-                  alt="Woodworking studio craftsmanship at MSP FURNITURES"
-                  className="w-full aspect-[4/3] object-cover"
-                />
-              </div>
+              <span className="text-xs font-medium text-[#845326]">
+                {leadershipMembers.length} Leaders
+              </span>
             </div>
-
-            <div className="lg:col-span-6 lg:order-2 space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-dark">
-                Our Craftsmanship
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-chocolate">
-                Skilled Hands & Traditional Joinery
-              </h2>
-              <p className="text-base text-chocolate/80 leading-relaxed">
-                Great wooden furniture relies on what happens beneath the polish—clean wood grain
-                matching, tight structural joinery, careful sanding across curves, and hardware
-                installed to operate smoothly day after day.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-cream border border-beige">
-                  <Hammer className="w-5 h-5 text-walnut mb-2" />
-                  <h3 className="font-serif text-base font-semibold text-chocolate">
-                    Solid Joinery
-                  </h3>
-                  <p className="text-xs text-chocolate/70 mt-1">
-                    Reinforced frames built for quiet stability and long-term structural strength.
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-cream border border-beige">
-                  <Layers className="w-5 h-5 text-walnut mb-2" />
-                  <h3 className="font-serif text-base font-semibold text-chocolate">
-                    Hand-Rubbed Finishes
-                  </h3>
-                  <p className="text-xs text-chocolate/70 mt-1">
-                    Smooth matte, natural teak, and rich walnut tones that bring out natural grain.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Our Furniture & Commitment to Quality */}
-      <section className="section-padding bg-cream">
-        <div className="editorial-container grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="bg-white rounded-2xl border border-beige p-8 sm:p-10 shadow-card space-y-4">
-            <Compass className="w-6 h-6 text-gold-dark" />
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-chocolate">
-              Our Furniture
-            </h2>
-            <p className="text-sm sm:text-base text-chocolate/75 leading-relaxed">
-              Our range spans ten essential home and workspace categories: Teakwood Sofas, Takht,
-              Teapoys, Divans, Dining Sets, Beds, Wooden Cupboards, Wooden Wardrobes, Tables &
-              Chairs, and complementary console and storage pieces.
-            </p>
-            <Link
-              to="/collections"
-              className="inline-flex items-center gap-2 text-sm font-medium text-walnut hover:text-chocolate pt-2"
-            >
-              <span>Explore All Collections</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-beige p-8 sm:p-10 shadow-card space-y-4">
-            <ShieldCheck className="w-6 h-6 text-gold-dark" />
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-chocolate">
-              Our Commitment to Quality
-            </h2>
-            <p className="text-sm sm:text-base text-chocolate/75 leading-relaxed">
-              We communicate clearly about timber choices, sizing, and pricing—never compromising
-              structural integrity for shortcuts. Every piece is inspected for surface finish,
-              alignment, and comfort before dispatch.
-            </p>
-            <ul className="space-y-2 pt-2 text-sm text-chocolate">
-              {[
-                'Carefully selected wood planks and reliable hardware',
-                'Clear distinction between standard catalog pricing and custom quotes',
-                'Responsive guidance before and after purchase',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-gold-dark shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
+              {leadershipMembers.map((member, idx) => (
+                <TeamMemberCard key={member.id} member={member} idx={idx} />
               ))}
-            </ul>
+            </div>
+          </div>
+
+          {/* Tier 2: 6 Managers below Leadership */}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-semibold text-[#2E1B10]">
+                Management Team
+              </h2>
+              <span className="text-xs font-medium text-[#845326]">
+                {managerMembers.length} Managers
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {managerMembers.map((member, idx) => (
+                <TeamMemberCard key={member.id} member={member} idx={idx} />
+              ))}
+            </div>
+          </div>
+
+          {/* Tier 3: 8 Staff Members below Managers */}
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-2xl font-semibold text-[#2E1B10]">
+                Workshop &amp; Showroom Staff
+              </h2>
+              <span className="text-xs font-medium text-[#845326]">
+                {staffMembers.length} Staff Members
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {staffMembers.map((member, idx) => (
+                <TeamMemberCard key={member.id} member={member} idx={idx} />
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Custom Furniture Solutions CTA */}
-      <section className="py-16 sm:py-20 bg-beige/55 border-t border-beige">
+      {/* Custom Furniture Solutions CTA (matching #FAF4EC page canvas cleanly) */}
+      <section className="py-10 sm:py-14 bg-[#FAF4EC]">
         <div className="editorial-container">
-          <div className="bg-chocolate text-cream rounded-2xl p-8 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="bg-[#F3E2CD] border border-[#E5D5C1] rounded-3xl p-8 sm:p-12 lg:p-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-card">
             <div className="lg:col-span-7 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#845326]">
                 Custom Furniture Solutions
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-white">
-                Designed Around Your Room & Vision
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#2E1B10]">
+                Designed Around Your Room &amp; Vision
               </h2>
-              <p className="text-sm sm:text-base text-beige/85 leading-relaxed">
+              <p className="font-editorial text-sm sm:text-base text-[#432E21]/85 leading-relaxed">
                 Need a takht sized for a specific alcove, a wardrobe customized to ceiling height,
                 or a coordinated dining and sofa suite? Share your measurements or inspiration image
                 and let us craft it with care.
@@ -195,7 +172,7 @@ export function About() {
             <div className="lg:col-span-5 flex flex-wrap lg:justify-end gap-4">
               <Link
                 to="/custom-furniture"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-md bg-gold hover:bg-gold-dark text-chocolate font-semibold text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#4E2C18] hover:bg-[#361D0F] text-[#FAF5EE] font-semibold text-sm transition-colors shadow-soft"
               >
                 <span>Request Custom Quote</span>
                 <ArrowRight className="w-4 h-4" />
@@ -205,12 +182,12 @@ export function About() {
                 label="Chat on WhatsApp"
                 variant="outline"
                 size="lg"
-                className="border-cream/35 bg-white/10 text-cream hover:bg-white/20"
+                className="rounded-full bg-white hover:bg-[#FAF4EC] border-[#D4B894] text-[#2E1B10]"
               />
             </div>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

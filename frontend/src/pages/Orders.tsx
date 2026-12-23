@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, CreditCard, MapPin, Package } from 'lucide-react';
+import { ArrowRight, Calendar, CreditCard, MapPin, Package, Truck } from 'lucide-react';
 import { CustomerAccountLayout } from '../components/CustomerAccountLayout';
 import { SeoHead } from '../components/SeoHead';
 import { apiRequest } from '../config/api';
@@ -8,6 +8,7 @@ import { supabase } from '../config/supabase';
 import { useAuthStore } from '../store/authStore';
 import { CustomerOrder } from '../types';
 import { formatINR } from '../utils/format';
+import { getEstimatedDeliveryDates } from '../utils/orderTracking';
 
 function getPaymentBadgeClasses(status?: string) {
   switch (status) {
@@ -181,12 +182,43 @@ export function Orders() {
                 </div>
 
                 {order.shipping_address?.city && (
-                  <div className="flex items-center gap-2 text-xs text-chocolate/70 bg-cream/60 rounded-lg px-3.5 py-2 border border-beige/70">
-                    <MapPin className="w-3.5 h-3.5 text-walnut shrink-0" />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-chocolate/70 bg-cream/60 rounded-lg px-3.5 py-2 border border-beige/70">
+                    <span className="inline-flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-walnut shrink-0" />
+                      <span>
+                        Delivering to {order.shipping_address.full_name},{' '}
+                        {order.shipping_address.city}
+                        {order.shipping_address.pincode ? ` - ${order.shipping_address.pincode}` : ''}
+                      </span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#256D4B]">
+                      <Truck className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {order.status?.toLowerCase() === 'delivered'
+                          ? 'Delivered'
+                          : order.status?.toLowerCase() === 'cancelled'
+                          ? 'Order Cancelled'
+                          : `Est. Delivery: ${
+                              getEstimatedDeliveryDates(order.created_at, order.status)
+                                .shortDateLabel
+                            }`}
+                      </span>
+                    </span>
+                  </div>
+                )}
+
+                {!order.shipping_address?.city && (
+                  <div className="flex items-center gap-2 text-xs text-[#256D4B] font-semibold bg-cream/60 rounded-lg px-3.5 py-2 border border-beige/70">
+                    <Truck className="w-3.5 h-3.5 shrink-0" />
                     <span>
-                      Delivering to {order.shipping_address.full_name},{' '}
-                      {order.shipping_address.city}
-                      {order.shipping_address.pincode ? ` - ${order.shipping_address.pincode}` : ''}
+                      {order.status?.toLowerCase() === 'delivered'
+                        ? 'Delivered'
+                        : order.status?.toLowerCase() === 'cancelled'
+                        ? 'Order Cancelled'
+                        : `Est. Delivery: ${
+                            getEstimatedDeliveryDates(order.created_at, order.status)
+                              .shortDateLabel
+                          }`}
                     </span>
                   </div>
                 )}
@@ -218,13 +250,31 @@ export function Orders() {
                       {formatINR(order.total_amount)}
                     </span>
                   </div>
-                  <Link
-                    to={`/orders/${order.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-walnut/30 hover:bg-cream text-chocolate text-xs font-semibold transition-colors"
-                  >
-                    <span>View Order Details</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {order.payment_status !== 'Paid' && order.payment_method === 'upi' && (
+                      <Link
+                        to={`/payment/${order.id}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-walnut hover:bg-chocolate text-cream text-xs font-semibold transition-colors"
+                      >
+                        <span>Open UPI QR Payment</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
+                    <Link
+                      to={`/orders/${order.id}#tracking`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-cream border border-walnut/30 hover:bg-walnut hover:text-cream text-walnut text-xs font-semibold transition-colors"
+                    >
+                      <Truck className="w-3.5 h-3.5" />
+                      <span>Track Order</span>
+                    </Link>
+                    <Link
+                      to={`/orders/${order.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md border border-walnut/30 hover:bg-cream text-chocolate text-xs font-semibold transition-colors"
+                    >
+                      <span>View Order Details</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}

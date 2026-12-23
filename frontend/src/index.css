@@ -29,6 +29,15 @@
   .section-padding {
     @apply py-16 sm:py-20 lg:py-24;
   }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Custom subtle scrollbar */

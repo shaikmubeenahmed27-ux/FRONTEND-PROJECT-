@@ -130,6 +130,48 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
           { status: target.includes('create-order') ? 201 : 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
+      if (target.includes('/api/payments/upi/generate-qr')) {
+        return new Response(
+          JSON.stringify({
+            orderId: 'order-test-1',
+            orderNumber: 'MSP-TEST-1',
+            amount: 58500,
+            currency: 'INR',
+            merchantName: 'MSP FURNITURES',
+            upiId: 'mspfurnitures@upi',
+            upiUri:
+              'upi://pay?pa=mspfurnitures%40upi&pn=MSP%20FURNITURES&am=58500.00&cu=INR&tn=MSP-TEST-1',
+            qrDataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            qrSource: 'merchant-upi-uri',
+            paymentStatus: 'Pending',
+            verificationRequired: true,
+            gatewayVerificationAvailable: false,
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (target.includes('/api/payments/upi/submit-reference')) {
+        return new Response(
+          JSON.stringify({
+            recorded: true,
+            paymentStatus: 'Pending Verification',
+            order: {
+              id: 'order-test-1',
+              user_id: 'user-999',
+              order_number: 'MSP-TEST-1',
+              status: 'Pending',
+              payment_status: 'Pending Verification',
+              payment_method: 'upi',
+              payment_transaction_id: '432198765432',
+              total_amount: 58500,
+              items: [],
+              notes: 'Payment: UPI Dynamic QR',
+              created_at: new Date().toISOString(),
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       if (target.includes('/api/payments/razorpay/create-order')) {
         return new Response(
           JSON.stringify({
@@ -160,6 +202,8 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
         city: '',
         pincode: '',
       },
+      savedAddresses: [],
+      addressesLoaded: true,
       loading: false,
       initialized: true,
       isConfigured: true,
@@ -173,14 +217,26 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
     expect(
       await screen.findByRole('heading', { name: /All Handcrafted Furniture/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Showing/i)).toHaveTextContent('33');
+    expect(screen.queryByText(/Showroom Catalog/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Browse solid teakwood & hardwood designs with transparent INR pricing/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Showing/i)).toHaveTextContent('42');
 
     const searchInput = screen.getByLabelText(/Search furniture products/i);
     fireEvent.change(searchInput, { target: { value: 'Takht' } });
     expect(screen.getByText(/Awadh Heritage Carved Teak Takht/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Clear Filters/i }));
-    expect(screen.getByText(/Showing/i)).toHaveTextContent('33');
+    expect(screen.getByText(/Showing/i)).toHaveTextContent('42');
+
+    // Quick budget filter & 1-click inline Add to Cart stepper work on product card
+    fireEvent.click(screen.getByRole('button', { name: /Under ₹25,000/i }));
+    expect(screen.getByText(/Showing/i)).not.toHaveTextContent('42 of 42');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Add to Cart$/i })[0]);
+    expect(useCartStore.getState().getTotalItems()).toBe(1);
+    expect(screen.getByRole('link', { name: /View Cart \(1\)/i })).toBeInTheDocument();
   });
 
   it('Product details, Cart quantity update, and WhatsApp enquiry summary work', async () => {
@@ -189,6 +245,20 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
     expect(
       await screen.findByRole('heading', { name: /Nilambur Royal 3-Seater Teakwood Sofa/i })
     ).toBeInTheDocument();
+
+    // Indicative pricing disclaimer and long narrative copy removed
+    expect(screen.queryByText(/Indicative Sample Price/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Standard showroom pricing is indicative/i)).not.toBeInTheDocument();
+
+    // 3D interactive view switcher works cleanly (image shown first; 3D activates on click)
+    expect(screen.getByAltText(/Nilambur Royal 3-Seater Teakwood Sofa view 1/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /3D Interactive View/i }));
+    expect(screen.getByRole('button', { name: /3\/4 View/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Front$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Side$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Top$/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^(?:Product Photo|Photos \()/i }));
+    expect(screen.getByAltText(/Nilambur Royal 3-Seater Teakwood Sofa view 1/i)).toBeInTheDocument();
 
     // WhatsApp enquiry link present
     const whatsappLink = screen.getByRole('link', { name: /Enquire on WhatsApp/i });
@@ -273,7 +343,7 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
       expect(
         await screen.findByRole('heading', { name: /^Checkout$/i })
       ).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: /Delivery Details/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /Order Summary/i })).toBeInTheDocument();
       expect(
         screen.getAllByText(/Nilambur Royal 3-Seater Teakwood Sofa/i).length
       ).toBeGreaterThan(0);
@@ -283,14 +353,14 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
     }
   });
 
-  it('Checkout offers Card and Multi-UPI options and opens UPI QR scanner only after clicking Confirm with UPI', async () => {
+  it('Smart Address Confirmation lets customer choose YES/NO and Proceed to Pay opens dynamic UPI QR page without faking Paid status', async () => {
     const sofaProduct = {
-      id: 'nilambur-royal-sofa-3',
+      id: 'msp-sofa-01',
       slug: 'nilambur-royal-3-seater-teakwood-sofa',
       name: 'Nilambur Royal 3-Seater Teakwood Sofa',
       category: 'Teakwood Sofas',
       categorySlug: 'teakwood-sofas',
-      price: 68500,
+      price: 58500,
       shortDescription: 'Handcrafted teak sofa',
       fullDescription: 'Handcrafted teak sofa full description',
       images: ['/images/products/sofa-1.jpg'],
@@ -304,64 +374,223 @@ describe('Authenticated MSP FURNITURES E-Commerce Functionality', () => {
     };
     useCartStore.getState().addItem(sofaProduct, 1, 'Natural Teak');
 
+    const savedAddr = {
+      id: 'addr-1',
+      user_id: 'user-999',
+      label: 'Home',
+      full_name: 'Meera Krishnan',
+      phone: '9811122233',
+      house_flat_no: 'Plot 14, Villa 2',
+      street_area: 'Jubilee Hills Road No. 12',
+      landmark: 'Near Botanical Park',
+      address_line: 'Plot 14, Villa 2, Jubilee Hills Road No. 12, Near Botanical Park',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '500033',
+      country: 'India',
+      is_default: true,
+    };
+
+    // Mock /api/customer/addresses to return saved address
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url).includes('/api/customer/addresses')) {
+        return new Response(JSON.stringify({ addresses: [savedAddr] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return (prevFetch as any)(url, init);
+    }) as unknown as typeof fetch;
+
+    useAuthStore.setState({
+      savedAddresses: [savedAddr],
+      addressesLoaded: true,
+    });
+
     renderAuthenticated(['/checkout']);
 
-    expect(await screen.findByRole('heading', { name: /^Checkout$/i })).toBeInTheDocument();
+    // Smart confirmation prompt appears cleanly
     expect(
-      screen.queryByText(/Razorpay Gateway Credentials Required/i)
-    ).not.toBeInTheDocument();
+      await screen.findByRole('heading', {
+        name: /Do you want to continue with your saved delivery address\?/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Plot 14, Villa 2/i)).toBeInTheDocument();
 
-    // QR scanner must NOT be visible before clicking Confirm with UPI
-    expect(screen.queryByAltText(/MSP FURNITURES UPI QR Code Scanner/i)).not.toBeInTheDocument();
-
-    // Multi-UPI options & Card option are present
-    expect(screen.getByRole('button', { name: /Google Pay/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /PhonePe/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Paytm/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Credit \/ Debit Card/i)).toBeInTheDocument();
-
-    // Switch to Card to confirm Card options render cleanly, then return to UPI + PhonePe
-    fireEvent.click(screen.getByLabelText(/Credit \/ Debit Card/i));
-    expect(screen.getByText(/Card on Delivery \(Portable POS Swipe\)/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Confirm Card Order/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText(/UPI \(GPay, PhonePe, Paytm & BHIM\)/i));
-    fireEvent.click(screen.getByRole('button', { name: /PhonePe/i }));
-
-    fireEvent.change(screen.getByLabelText(/Full Name \*/i), {
-      target: { value: 'Meera Krishnan' },
-    });
-    fireEvent.change(screen.getByLabelText(/Phone Number \*/i), {
-      target: { value: '9811122233' },
-    });
-    fireEvent.change(screen.getByLabelText(/Street Address \/ Landmark \*/i), {
-      target: { value: '42 Jubilee Hills Road No. 12' },
-    });
-    fireEvent.change(screen.getByLabelText(/City \*/i), {
-      target: { value: 'Hyderabad' },
-    });
-    fireEvent.change(screen.getByLabelText(/PIN Code \*/i), {
-      target: { value: '500033' },
-    });
-
-    // Click Confirm with UPI -> Scanner modal opens!
-    fireEvent.click(screen.getByRole('button', { name: /Confirm with UPI/i }));
-
-    const scannerDialog = await screen.findByRole('dialog');
-    expect(scannerDialog).toBeInTheDocument();
+    // Clicking NO opens editable alternative address form without mutating saved default address
+    fireEvent.click(screen.getByRole('button', { name: /NO – Enter a different address/i }));
     expect(
-      screen.getByAltText(/MSP FURNITURES UPI QR Code Scanner/i)
-    ).toHaveAttribute('src', '/images/upi-qr-scanner.jpg');
+      await screen.findByRole('heading', { name: /Enter Different Delivery Address/i })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/House \/ Flat Number \*/i)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/UPI Transaction ID \/ UTR/i), {
+    // Switch back and click YES – Continue with this address
+    fireEvent.click(screen.getByRole('button', { name: /Use Saved Address/i }));
+    fireEvent.click(screen.getByRole('button', { name: /YES – Continue with this address/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Delivery Details Confirmed/i })
+    ).toBeInTheDocument();
+
+    // Verify UPI App Options (PhonePe, GPay, Paytm, Other UPI) appear inside Dynamic UPI QR Code
+    expect(screen.getByText(/Select UPI Payment App/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /GPay/i }));
+
+    // Click Proceed to Pay -> navigates to dynamic QR Payment page
+    fireEvent.click(screen.getByRole('button', { name: /Proceed to Pay/i }));
+
+    expect(await screen.findByRole('heading', { name: /Order MSP-TEST-1/i })).toBeInTheDocument();
+    const qrImage = await screen.findByAltText(/Dynamic UPI QR Code for MSP-TEST-1/i);
+    expect(qrImage).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/));
+
+    // App-specific Pay button switches cleanly (GPay -> tez://upi/pay?..., PhonePe -> phonepe://pay?...)
+    const gpayLink = screen.getByRole('link', { name: /Pay with GPay/i });
+    expect(gpayLink).toHaveAttribute(
+      'href',
+      'tez://upi/pay?pa=mspfurnitures%40upi&pn=MSP%20FURNITURES&am=58500.00&cu=INR&tn=MSP-TEST-1'
+    );
+    fireEvent.click(screen.getByRole('radio', { name: /PhonePe/i }));
+    const phonepeLink = screen.getByRole('link', { name: /Pay with PhonePe/i });
+    expect(phonepeLink).toHaveAttribute(
+      'href',
+      'phonepe://pay?pa=mspfurnitures%40upi&pn=MSP%20FURNITURES&am=58500.00&cu=INR&tn=MSP-TEST-1'
+    );
+
+    const payAppLink = screen.getByRole('link', { name: /Pay using UPI App/i });
+    expect(payAppLink).toHaveAttribute(
+      'href',
+      'upi://pay?pa=mspfurnitures%40upi&pn=MSP%20FURNITURES&am=58500.00&cu=INR&tn=MSP-TEST-1'
+    );
+    expect(screen.getByText(/Status: Pending/i)).toBeInTheDocument();
+
+    // Submitting UTR sets Pending Verification cleanly without falsely marking Paid
+    fireEvent.change(screen.getByLabelText(/UPI Transaction Reference \/ UTR/i), {
       target: { value: '432198765432' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /I Have Paid — Complete Order/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Submit UTR/i }));
+    expect(await screen.findByText(/Status: Pending Verification/i)).toBeInTheDocument();
+  });
+
+  it('Cash / Pay on Delivery places order immediately with Estimated Delivery Date and live Order Tracking', async () => {
+    const sofaProduct = {
+      id: 'msp-sofa-01',
+      slug: 'nilambur-royal-3-seater-teakwood-sofa',
+      name: 'Nilambur Royal 3-Seater Teakwood Sofa',
+      category: 'Teakwood Sofas',
+      categorySlug: 'teakwood-sofas',
+      price: 58500,
+      shortDescription: 'Handcrafted teak sofa',
+      fullDescription: 'Handcrafted teak sofa full description',
+      images: ['/images/products/sofa-1.jpg'],
+      material: 'Nilambur Teakwood',
+      dimensions: '210 × 85 × 82 cm',
+      colors: [{ name: 'Natural Teak', hex: '#A6754B' }],
+      featured: true,
+      bestseller: true,
+      customizable: true,
+      createdAt: '2025-01-01',
+    };
+    useCartStore.getState().addItem(sofaProduct, 1, 'Natural Teak');
+
+    const savedAddr = {
+      id: 'addr-1',
+      user_id: 'user-999',
+      label: 'Home',
+      full_name: 'Meera Krishnan',
+      phone: '9811122233',
+      house_flat_no: 'Plot 14, Villa 2',
+      street_area: 'Jubilee Hills Road No. 12',
+      landmark: 'Near Botanical Park',
+      address_line: 'Plot 14, Villa 2, Jubilee Hills Road No. 12, Near Botanical Park',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      pincode: '500033',
+      country: 'India',
+      is_default: true,
+    };
+
+    const codOrder = {
+      id: 'order-cod-1',
+      user_id: 'user-999',
+      order_number: 'MSP-COD-101',
+      status: 'Pending',
+      payment_status: 'Unpaid',
+      payment_method: 'cod',
+      total_amount: 58500,
+      shipping_address: savedAddr,
+      items: [
+        {
+          productId: 'msp-sofa-01',
+          name: 'Nilambur Royal 3-Seater Teakwood Sofa',
+          category: 'Teakwood Sofas',
+          price: 58500,
+          quantity: 1,
+          selectedColor: 'Natural Teak',
+        },
+      ],
+      notes: 'Payment: Cash / Pay on Delivery',
+      created_at: new Date().toISOString(),
+    };
+
+    const prevFetch = globalThis.fetch;
+    globalThis.fetch = vi.fn().mockImplementation(async (url: RequestInfo | URL, init?: RequestInit) => {
+      const target = String(url);
+      if (target.includes('/api/customer/addresses')) {
+        return new Response(JSON.stringify({ addresses: [savedAddr] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (target.includes('/api/customer/checkout/create-order')) {
+        return new Response(JSON.stringify({ order: codOrder, transactions: [] }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (target.includes('/api/customer/orders/order-cod-1')) {
+        return new Response(JSON.stringify({ order: codOrder, transactions: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return (prevFetch as any)(url, init);
+    }) as unknown as typeof fetch;
+
+    useAuthStore.setState({
+      savedAddresses: [savedAddr],
+      addressesLoaded: true,
+    });
+
+    renderAuthenticated(['/checkout']);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /YES – Continue with this address/i })
+    );
+    expect(
+      await screen.findByRole('heading', { name: /Delivery Details Confirmed/i })
+    ).toBeInTheDocument();
+
+    // Choose Cash / Pay on Delivery
+    fireEvent.click(screen.getByRole('radio', { name: /Cash \/ Pay on Delivery/i }));
+    expect(screen.getByText(/Estimated Delivery:/i)).toBeInTheDocument();
+
+    // Place Order (Pay on Delivery) -> opens confirmation with Delivery Date & Order Tracker
+    fireEvent.click(screen.getByRole('button', { name: /Place Order \(Pay on Delivery\)/i }));
 
     expect(
-      await screen.findByRole('heading', { name: /Order Placed — UPI Verification Pending/i })
+      await screen.findByRole('heading', { name: /Thank You for Your Order!/i })
     ).toBeInTheDocument();
-    expect(screen.getAllByText(/MSP-TEST-1/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/MSP-COD-101/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Estimated Delivery Date:/i).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText(/Order tracking timeline/i)).toBeInTheDocument();
+    expect(screen.getByText(/Crafting & Polish/i)).toBeInTheDocument();
+    expect(screen.getByText(/Out for Delivery/i)).toBeInTheDocument();
+
+    // Click Track Order -> opens Order Details tracking section
+    fireEvent.click(screen.getByRole('link', { name: /Track Order/i }));
+    expect(await screen.findByText(/Order Tracking & Delivery Schedule/i)).toBeInTheDocument();
+    expect(screen.getByText(/Current Stage: Pending/i)).toBeInTheDocument();
   });
 
   it('Wishlist save and Move to Cart work cleanly', async () => {

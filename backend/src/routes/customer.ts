@@ -1,30 +1,66 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { createUserSupabaseClient } from '../config/supabase.js';
+import { createUserSupabaseClient, supabaseAdmin } from '../config/supabase.js';
+import { resolveTrustedUnitPrice } from '../data/catalogPrices.js';
 import { AuthenticatedRequest, requireAuth } from '../middleware/auth.js';
 
 export const customerRouter = Router();
 
 customerRouter.use(requireAuth);
 
+const phoneRegex = /^[+]?[\d\s-]{10,15}$/;
+const pincodeRegex = /^\d{6}$/;
+
+function composeAddressLine(parts: {
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
+  address_line?: string;
+}): string {
+  const composed = [parts.house_flat_no, parts.street_area, parts.landmark]
+    .map((v) => (v || '').trim())
+    .filter(Boolean)
+    .join(', ');
+  return composed || (parts.address_line || '').trim();
+}
+
 const profileSchema = z.object({
   full_name: z.string().trim().min(2),
   phone: z.string().trim().optional().default(''),
+  house_flat_no: z.string().trim().optional().default(''),
+  street_area: z.string().trim().optional().default(''),
+  landmark: z.string().trim().optional().default(''),
   address: z.string().trim().optional().default(''),
   city: z.string().trim().optional().default(''),
+  state: z.string().trim().optional().default(''),
   pincode: z.string().trim().optional().default(''),
+  country: z.string().trim().optional().default('India'),
 });
 
-const addressSchema = z.object({
-  label: z.string().trim().min(1).default('Home'),
-  full_name: z.string().trim().min(2),
-  phone: z.string().trim().min(10),
-  address_line: z.string().trim().min(5),
-  city: z.string().trim().min(2),
-  state: z.string().trim().optional().default(''),
-  pincode: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit PIN code'),
-  is_default: z.boolean().optional().default(false),
-});
+const addressSchema = z
+  .object({
+    label: z.string().trim().min(1).default('Home'),
+    full_name: z.string().trim().min(2, 'Recipient full name is required'),
+    phone: z.string().trim().regex(phoneRegex, 'Enter a valid 10-digit mobile number'),
+    house_flat_no: z.string().trim().optional().default(''),
+    street_area: z.string().trim().optional().default(''),
+    landmark: z.string().trim().optional().default(''),
+    address_line: z.string().trim().optional().default(''),
+    city: z.string().trim().min(2, 'City is required'),
+    state: z.string().trim().min(2, 'State is required').or(z.literal('')).default(''),
+    pincode: z.string().trim().regex(pincodeRegex, 'Enter a valid 6-digit PIN code'),
+    country: z.string().trim().min(2).default('India'),
+    is_default: z.boolean().optional().default(false),
+  })
+  .refine(
+    (data) =>
+      composeAddressLine(data).length >= 5 ||
+      (data.house_flat_no.trim().length >= 1 && data.street_area.trim().length >= 2),
+    {
+      message: 'Please provide House/Flat Number and Street/Area details.',
+      path: ['street_area'],
+    }
+  );
 
 const cartItemInputSchema = z.object({
   cartKey: z.string().min(1),
@@ -60,19 +96,30 @@ const cartItemInputSchema = z.object({
 
 const checkoutOrderSchema = z.object({
   items: z.array(cartItemInputSchema).min(1),
-  shipping_address: z.object({
-    full_name: z.string().trim().min(2),
-    phone: z.string().trim().min(10),
-    address_line: z.string().trim().min(5),
-    city: z.string().trim().min(2),
-    state: z.string().trim().optional().default(''),
-    pincode: z.string().trim().regex(/^\d{6}$/),
-  }),
+  shipping_address: z
+    .object({
+      full_name: z.string().trim().min(2, 'Recipient name is required'),
+      phone: z.string().trim().regex(phoneRegex, 'Valid 10-digit mobile number is required'),
+      house_flat_no: z.string().trim().optional().default(''),
+      street_area: z.string().trim().optional().default(''),
+      landmark: z.string().trim().optional().default(''),
+      address_line: z.string().trim().optional().default(''),
+      city: z.string().trim().min(2, 'City is required'),
+      state: z.string().trim().min(2, 'State is required').or(z.literal('')).default(''),
+      pincode: z.string().trim().regex(pincodeRegex, 'Enter a valid 6-digit PIN code'),
+      country: z.string().trim().min(2).default('India'),
+    })
+    .refine((addr) => composeAddressLine(addr).length >= 5, {
+      message: 'Please provide complete delivery street/flat address details.',
+    }),
   notes: z.string().optional().default(''),
   payment_method: z.enum(['upi', 'card', 'cod', 'razorpay']).optional().default('upi'),
   upi_app: z.string().trim().max(60).optional().default(''),
   upi_reference: z.string().trim().max(120).optional().default(''),
   card_option: z.string().trim().max(80).optional().default(''),
+  idempotency_key: z.string().trim().max(120).optional().default(''),
+  save_address: z.boolean().optional().default(false),
+  update_default_address: z.boolean().optional().default(false),
 });
 
 const orderSchema = z.object({
@@ -201,11 +248,40 @@ customerRouter.post('/addresses', async (req: AuthenticatedRequest, res) => {
     await client.from('addresses').update({ is_default: false }).eq('user_id', req.user.id);
   }
 
-  const { data, error } = await client
+  const composedLine = composeAddressLine(parsed.data);
+  let { data, error } = await client
     .from('addresses')
-    .insert({ user_id: req.user.id, ...parsed.data })
+    .insert({
+      user_id: req.user.id,
+      ...parsed.data,
+      address_line: composedLine,
+    })
     .select()
     .single();
+
+  if (
+    error &&
+    (error.message.toLowerCase().includes('schema cache') ||
+      error.message.toLowerCase().includes('column'))
+  ) {
+    const legacyRes = await client
+      .from('addresses')
+      .insert({
+        user_id: req.user.id,
+        label: parsed.data.label,
+        full_name: parsed.data.full_name,
+        phone: parsed.data.phone,
+        address_line: composedLine,
+        city: parsed.data.city,
+        state: parsed.data.state,
+        pincode: parsed.data.pincode,
+        is_default: parsed.data.is_default,
+      })
+      .select()
+      .single();
+    data = legacyRes.data;
+    error = legacyRes.error;
+  }
 
   if (error) {
     res.status(400).json({ error: error.message });
@@ -232,13 +308,44 @@ customerRouter.put('/addresses/:id', async (req: AuthenticatedRequest, res) => {
     await client.from('addresses').update({ is_default: false }).eq('user_id', req.user.id);
   }
 
-  const { data, error } = await client
+  const composedLine = composeAddressLine(parsed.data);
+  let { data, error } = await client
     .from('addresses')
-    .update({ ...parsed.data, updated_at: new Date().toISOString() })
+    .update({
+      ...parsed.data,
+      address_line: composedLine,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
     .select()
     .single();
+
+  if (
+    error &&
+    (error.message.toLowerCase().includes('schema cache') ||
+      error.message.toLowerCase().includes('column'))
+  ) {
+    const legacyRes = await client
+      .from('addresses')
+      .update({
+        label: parsed.data.label,
+        full_name: parsed.data.full_name,
+        phone: parsed.data.phone,
+        address_line: composedLine,
+        city: parsed.data.city,
+        state: parsed.data.state,
+        pincode: parsed.data.pincode,
+        is_default: parsed.data.is_default,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .select()
+      .single();
+    data = legacyRes.data;
+    error = legacyRes.error;
+  }
 
   if (error) {
     res.status(400).json({ error: error.message });
@@ -462,7 +569,22 @@ customerRouter.post('/checkout/create-order', async (req: AuthenticatedRequest, 
     return;
   }
 
-  // Look up authoritative product prices from DB when available
+  // Prevent duplicate order creation when idempotency_key matches an existing pending order
+  if (parsed.data.idempotency_key) {
+    const { data: existingOrder } = await client
+      .from('orders')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .eq('idempotency_key', parsed.data.idempotency_key)
+      .maybeSingle();
+
+    if (existingOrder) {
+      res.status(200).json({ order: existingOrder, duplicatePrevented: true });
+      return;
+    }
+  }
+
+  // Look up authoritative product prices strictly from database or trusted backend catalog
   const productIds = parsed.data.items.map((i) => i.product.id);
   const { data: dbProducts } = await client
     .from('products')
@@ -472,19 +594,63 @@ customerRouter.post('/checkout/create-order', async (req: AuthenticatedRequest, 
   const dbPriceMap = new Map<string, number>();
   (dbProducts ?? []).forEach((p: any) => dbPriceMap.set(p.id, Number(p.price)));
 
-  const normalizedItems = parsed.data.items.map((item) => {
-    const unitPrice = dbPriceMap.get(item.product.id) ?? item.product.price;
-    return {
+  const normalizedItems: Array<{
+    productId: string;
+    name: string;
+    category: string;
+    price: number;
+    quantity: number;
+    selectedColor: string;
+    customization?: Record<string, unknown>;
+    image: string;
+  }> = [];
+  for (const item of parsed.data.items) {
+    const trustedUnitPrice = resolveTrustedUnitPrice(item.product.id, dbPriceMap);
+    if (trustedUnitPrice === null) {
+      res.status(400).json({
+        error: `Product "${item.product.name}" (${item.product.id}) is not verified in the store catalog.`,
+      });
+      return;
+    }
+    normalizedItems.push({
       productId: item.product.id,
       name: item.product.name,
       category: item.product.category,
-      price: unitPrice,
+      price: trustedUnitPrice,
       quantity: item.quantity,
       selectedColor: item.selectedColor,
       customization: item.customization,
       image: item.product.images[0] || '',
-    };
-  });
+    });
+  }
+
+  const normalizedAddress = {
+    ...parsed.data.shipping_address,
+    address_line: composeAddressLine(parsed.data.shipping_address),
+  };
+
+  // Only save / overwrite default address if customer explicitly requested it
+  if (parsed.data.save_address || parsed.data.update_default_address) {
+    const writer = supabaseAdmin ?? client;
+    if (parsed.data.update_default_address) {
+      await writer.from('addresses').update({ is_default: false }).eq('user_id', req.user.id);
+    }
+    await writer.from('addresses').insert({
+      user_id: req.user.id,
+      label: 'Delivery Address',
+      full_name: normalizedAddress.full_name,
+      phone: normalizedAddress.phone,
+      house_flat_no: normalizedAddress.house_flat_no || '',
+      street_area: normalizedAddress.street_area || '',
+      landmark: normalizedAddress.landmark || '',
+      address_line: normalizedAddress.address_line,
+      city: normalizedAddress.city,
+      state: normalizedAddress.state || '',
+      pincode: normalizedAddress.pincode,
+      country: normalizedAddress.country || 'India',
+      is_default: Boolean(parsed.data.update_default_address),
+    });
+  }
 
   const subtotal = normalizedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const shipping = 0;
@@ -493,7 +659,7 @@ customerRouter.post('/checkout/create-order', async (req: AuthenticatedRequest, 
 
   const methodNote =
     parsed.data.payment_method === 'upi'
-      ? `Payment: ${parsed.data.upi_app ? `UPI (${parsed.data.upi_app})` : 'UPI QR Scan'}${
+      ? `Payment: ${parsed.data.upi_app ? `UPI (${parsed.data.upi_app})` : 'UPI Dynamic QR'}${
           parsed.data.upi_reference ? ` (UTR/Ref: ${parsed.data.upi_reference})` : ''
         }`
       : parsed.data.payment_method === 'card'
@@ -507,53 +673,88 @@ customerRouter.post('/checkout/create-order', async (req: AuthenticatedRequest, 
       ? 'Unpaid'
       : 'Pending';
 
-  let { data: order, error: orderErr } = await client
-    .from('orders')
-    .insert({
-      user_id: req.user.id,
-      order_number: orderNumber,
-      status: 'Pending',
-      payment_status: initialPaymentStatus,
-      payment_method: parsed.data.payment_method,
-      subtotal_amount: subtotal,
-      shipping_amount: shipping,
-      total_amount: total,
-      shipping_address: parsed.data.shipping_address,
-      items: normalizedItems,
-      notes: combinedNotes,
-    })
-    .select()
-    .single();
+  const legacyNotes = [
+    combinedNotes,
+    `Delivery: ${normalizedAddress.full_name}, ${normalizedAddress.phone}, ${normalizedAddress.address_line}, ${normalizedAddress.city}${normalizedAddress.state ? `, ${normalizedAddress.state}` : ''} - ${normalizedAddress.pincode}, ${normalizedAddress.country}`,
+  ]
+    .filter(Boolean)
+    .join(' | ');
 
-  // Compatibility fallback if orders table has not been migrated to extended columns yet
-  if (
-    orderErr &&
-    (orderErr.message.toLowerCase().includes('schema cache') ||
-      orderErr.message.toLowerCase().includes('column'))
-  ) {
-    const addr = parsed.data.shipping_address;
-    const legacyNotes = [
-      combinedNotes,
-      `Delivery: ${addr.full_name}, ${addr.phone}, ${addr.address_line}, ${addr.city}${addr.state ? `, ${addr.state}` : ''} - ${addr.pincode}`,
-    ]
-      .filter(Boolean)
-      .join(' | ');
+  const attemptOrderInsert = async (useLegacyColumns: boolean, statusValue: string) => {
+    if (useLegacyColumns) {
+      return client
+        .from('orders')
+        .insert({
+          user_id: req.user!.id,
+          order_number: orderNumber,
+          status: statusValue,
+          items: normalizedItems,
+          total_amount: total,
+          notes: legacyNotes,
+        })
+        .select()
+        .single();
+    }
 
-    const fallbackRes = await client
+    return client
       .from('orders')
       .insert({
-        user_id: req.user.id,
+        user_id: req.user!.id,
         order_number: orderNumber,
-        status: 'Pending',
-        items: normalizedItems,
+        status: statusValue,
+        payment_status: initialPaymentStatus,
+        payment_method: parsed.data.payment_method,
+        subtotal_amount: subtotal,
+        shipping_amount: shipping,
         total_amount: total,
-        notes: legacyNotes,
+        shipping_address: normalizedAddress,
+        items: normalizedItems,
+        notes: combinedNotes,
+        idempotency_key: parsed.data.idempotency_key || null,
       })
       .select()
       .single();
+  };
 
-    order = fallbackRes.data;
-    orderErr = fallbackRes.error;
+  let order: any = null;
+  let orderErr: any = null;
+  let useLegacyColumns = false;
+
+  for (const statusCandidate of ['Pending', 'Enquiry Submitted', 'pending', 'Confirmed']) {
+    let result = await attemptOrderInsert(useLegacyColumns, statusCandidate);
+
+    // Compatibility fallback if orders table has not been migrated to extended columns yet
+    if (
+      result.error &&
+      !useLegacyColumns &&
+      (result.error.message.toLowerCase().includes('schema cache') ||
+        result.error.message.toLowerCase().includes('column'))
+    ) {
+      useLegacyColumns = true;
+      result = await attemptOrderInsert(true, statusCandidate);
+    }
+
+    order = result.data;
+    orderErr = result.error;
+
+    if (!orderErr && order) {
+      if (useLegacyColumns) {
+        order = {
+          ...order,
+          payment_status: order.payment_status ?? initialPaymentStatus,
+          payment_method: order.payment_method ?? parsed.data.payment_method,
+          subtotal_amount: order.subtotal_amount ?? subtotal,
+          shipping_amount: order.shipping_amount ?? shipping,
+          shipping_address: order.shipping_address ?? normalizedAddress,
+        };
+      }
+      break;
+    }
+
+    const errMsg = (orderErr?.message || '').toLowerCase();
+    if (!errMsg.includes('orders_status_check') && !errMsg.includes('check constraint')) {
+      break;
+    }
   }
 
   if (orderErr || !order) {

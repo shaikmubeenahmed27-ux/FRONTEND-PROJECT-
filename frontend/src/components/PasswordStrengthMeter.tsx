@@ -5,7 +5,7 @@ interface PasswordStrengthMeterProps {
   password: string;
 }
 
-export function evaluatePasswordStrength(password: string) {
+function evaluatePasswordStrength(password: string) {
   const checks = {
     minLength: password.length >= 8,
     hasUpper: /[A-Z]/.test(password),

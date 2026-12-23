@@ -80,7 +80,7 @@ export const CATEGORIES: Category[] = [
     tagline: 'Workstations, accent seating & study pieces',
     description:
       'Writing desks, study tables, cane-back accent chairs, and ergonomic wooden seating for homes and executive offices.',
-    image: 'https://images.unsplash.com/photo-1586687282406-5bd1b5936252?auto=format&fit=crop&w=1000&q=80',
+    image: '/images/products/table-desk.jpg',
   },
   {
     id: 'cat-10',

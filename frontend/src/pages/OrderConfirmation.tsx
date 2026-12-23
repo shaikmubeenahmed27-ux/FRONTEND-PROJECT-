@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, CheckCircle2, Package, ShieldCheck } from 'lucide-react';
+import { ArrowRight, AlertCircle, Calendar, CheckCircle2, Package, ShieldCheck, Truck } from 'lucide-react';
 import { apiRequest } from '../config/api';
 import { supabase } from '../config/supabase';
 import { useAuthStore } from '../store/authStore';
 import { CustomerOrder, PaymentTransaction } from '../types';
 import { formatINR } from '../utils/format';
+import { getEstimatedDeliveryDates } from '../utils/orderTracking';
+import { OrderTracker } from '../components/OrderTracker';
 import { SeoHead } from '../components/SeoHead';
 
 export function OrderConfirmation() {
@@ -88,9 +90,13 @@ export function OrderConfirmation() {
   }
 
   const isPaid = order.payment_status === 'Paid';
-  const isCod = order.payment_method === 'cod';
-  const isUpi = order.payment_method === 'upi';
+  const notesLower = (order.notes || '').toLowerCase();
+  const isCod =
+    order.payment_method === 'cod' || notesLower.includes('cash / pay on delivery');
+  const isUpi =
+    order.payment_method === 'upi' || notesLower.includes('payment: upi');
   const isCard = order.payment_method === 'card';
+  const delivery = getEstimatedDeliveryDates(order.created_at, order.status);
 
   return (
     <>
@@ -135,6 +141,14 @@ export function OrderConfirmation() {
               <p className="text-sm text-chocolate/75">
                 Order Reference: <strong className="text-chocolate">{order.order_number}</strong>
               </p>
+              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-cream border border-beige px-4 py-1.5 text-xs font-medium text-chocolate">
+                <Calendar className="w-3.5 h-3.5 text-[#256D4B]" />
+                <span>
+                  Estimated Delivery Date:{' '}
+                  <strong className="text-[#256D4B]">{delivery.fullDateLabel}</strong> (
+                  {delivery.rangeLabel})
+                </span>
+              </div>
               {order.notes && (
                 <p className="text-xs text-chocolate/70 max-w-xl mx-auto bg-cream rounded-lg px-3.5 py-2 border border-beige">
                   {order.notes}
@@ -172,15 +186,23 @@ export function OrderConfirmation() {
                 <p className="text-sm font-semibold text-chocolate">
                   Status: {order.payment_status || 'Pending'} · Order: {order.status}
                 </p>
-                {order.razorpay_payment_id && (
+                {(order.payment_transaction_id || order.razorpay_payment_id) && (
                   <p className="text-xs text-chocolate/75 font-mono">
-                    Payment ID: {order.razorpay_payment_id}
+                    Transaction ID: {order.payment_transaction_id || order.razorpay_payment_id}
                   </p>
                 )}
                 {transactions[0]?.method && (
                   <p className="text-xs text-chocolate/75 capitalize">
                     Method: {transactions[0].method}
                   </p>
+                )}
+                {!isPaid && isUpi && (
+                  <Link
+                    to={`/payment/${order.id}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-walnut underline pt-1"
+                  >
+                    Return to UPI QR Payment Screen
+                  </Link>
                 )}
               </div>
             </div>
@@ -211,17 +233,28 @@ export function OrderConfirmation() {
               </span>
             </div>
 
+            <OrderTracker order={order} compact />
+
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <Link
-                to={`/orders/${order.id}`}
+                to={`/orders/${order.id}#tracking`}
+                state={{ fallbackOrder: order }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-md bg-walnut hover:bg-chocolate text-cream text-sm font-medium transition-colors"
+              >
+                <Truck className="w-4 h-4" />
+                <span>Track Order</span>
+              </Link>
+              <Link
+                to={`/orders/${order.id}`}
+                state={{ fallbackOrder: order }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-walnut/30 hover:bg-cream text-chocolate text-sm font-medium transition-colors"
               >
                 <Package className="w-4 h-4" />
                 <span>View Order Details</span>
               </Link>
               <Link
                 to="/shop"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-walnut/30 hover:bg-cream text-chocolate text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-md border border-beige hover:bg-cream text-chocolate/80 text-sm font-medium transition-colors"
               >
                 <span>Continue Shopping</span>
                 <ArrowRight className="w-4 h-4" />

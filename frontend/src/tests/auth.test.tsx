@@ -102,6 +102,8 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
       user: null,
       session: null,
       profile: null,
+      savedAddresses: [],
+      addressesLoaded: true,
       role: 'customer',
       loading: false,
       initialized: true,
@@ -110,22 +112,29 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
     });
   });
 
-  it('1. Public landing page renders MSP FURNITURES hero, guest navigation & Login/Register links', async () => {
+  it('1. Public landing page renders redesigned MSP FURNITURES hero, categories, featured products & navigation', async () => {
     renderAt(['/']);
 
     expect(
       await screen.findByRole('heading', {
-        name: /Crafting Comfort\. Creating Beautiful Spaces\./i,
+        name: /Furniture That Makes Your\s+House a Home/i,
       })
     ).toBeInTheDocument();
 
-    expect(screen.getAllByRole('link', { name: /Explore Our Collection/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /Explore Collection/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /Shop Now/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /^Login$/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: /^Register$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /^Shop$/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: /^About$/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^Our Story$/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /^About Us$/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /^Contact$/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: /Shop by Category/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Featured Products/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Why Choose MSP Furniture\?/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Crafting Comfort, Building Homes/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /What Our Customers Say/i })).toBeInTheDocument();
 
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Logout/i })).not.toBeInTheDocument();
   });
 
@@ -141,15 +150,36 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
     fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
     expect(await screen.findByText(/Please enter your full name/i)).toBeInTheDocument();
 
-    // Fill valid registration fields
+    // Fill valid registration fields including structured delivery address
     fireEvent.change(screen.getByLabelText(/Full Name/i), {
       target: { value: 'Aarav Sharma' },
     });
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'aarav@example.com' },
     });
-    fireEvent.change(screen.getByLabelText(/Phone Number/i), {
+    fireEvent.change(screen.getByLabelText(/Mobile Number/i), {
       target: { value: '9876543210' },
+    });
+    fireEvent.change(screen.getByLabelText(/House \/ Flat Number/i), {
+      target: { value: 'Flat 302, Greenview' },
+    });
+    fireEvent.change(screen.getByLabelText(/Street \/ Area/i), {
+      target: { value: 'Banjara Hills Road No. 2' },
+    });
+    fireEvent.change(screen.getByLabelText(/Landmark/i), {
+      target: { value: 'Near KBR Park' },
+    });
+    fireEvent.change(screen.getByLabelText(/^City \*/i), {
+      target: { value: 'Hyderabad' },
+    });
+    fireEvent.change(screen.getByLabelText(/^State \*/i), {
+      target: { value: 'Telangana' },
+    });
+    fireEvent.change(screen.getByLabelText(/^PIN Code \*/i), {
+      target: { value: '500034' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Country \*/i), {
+      target: { value: 'India' },
     });
 
     const passwordInput = screen.getByLabelText(/^Password \*/i);
@@ -174,6 +204,18 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
         expect.objectContaining({
           email: 'aarav@example.com',
           password: 'Teakwood@123',
+          options: expect.objectContaining({
+            data: expect.objectContaining({
+              full_name: 'Aarav Sharma',
+              phone: '9876543210',
+              house_flat_no: 'Flat 302, Greenview',
+              street_area: 'Banjara Hills Road No. 2',
+              city: 'Hyderabad',
+              state: 'Telangana',
+              pincode: '500034',
+              country: 'India',
+            }),
+          }),
         })
       );
     });
@@ -189,6 +231,9 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
     });
 
     renderAt(['/login']);
+
+    expect(screen.queryByRole('navigation', { name: /Main Navigation/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Back to Home/i })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Email Address/i), {
       target: { value: 'wrong@example.com' },
@@ -402,7 +447,7 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
 
     expect(
       await screen.findByRole('heading', {
-        name: /Crafting Comfort\. Creating Beautiful Spaces\./i,
+        name: /Furniture That Makes Your\s+House a Home/i,
       })
     ).toBeInTheDocument();
   });
@@ -464,5 +509,99 @@ describe('MSP FURNITURES Guest Access, Authentication, Customer & Admin RBAC', (
         }),
       })
     );
+  });
+
+  it('10. Continue with Google blocks redirect to raw error JSON and displays helpful message when Supabase Google provider is disabled', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        external: {
+          google: false,
+          email: true,
+        },
+      }),
+    }) as unknown as typeof fetch;
+
+    renderAt(['/login']);
+
+    const googleBtn = await screen.findByRole('button', { name: /Continue with Google/i });
+    fireEvent.click(googleBtn);
+
+    expect(
+      await screen.findByText(/Google sign-in is not yet enabled on your Supabase project/i)
+    ).toBeInTheDocument();
+    expect(mockAuth.signInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it('11. Public /our-story page renders editorial header and founder note cleanly', async () => {
+    renderAt(['/our-story']);
+
+    expect(
+      await screen.findByRole('heading', { name: /^Our story\.$/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /More Than Furniture, We Create Comfort/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Shaik Mubeen Ahmed/i)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Explore Collection/i }).length).toBeGreaterThan(0);
+  });
+
+  it('12. Public /about page renders Founder & Co-Founder in row 1, 6 Managers next, and 8 Staff members with empty image slots cleanly', async () => {
+    renderAt(['/about']);
+
+    expect(
+      await screen.findByRole('heading', { name: /The People Behind MSP/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Shaik Mubeen Ahmed/i)).toBeInTheDocument();
+    expect(screen.getByText(/Co-Founder — MSP FURNITURES/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 Leaders/i)).toBeInTheDocument();
+    expect(screen.getByText(/6 Managers/i)).toBeInTheDocument();
+    expect(screen.getByText(/8 Staff Members/i)).toBeInTheDocument();
+    expect(screen.getByText(/Showroom Manager/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Co-Founder — MSP FURNITURES photo placeholder/i)).toBeInTheDocument();
+  });
+
+  it('13. Public /contact page renders unified layout without removed intro text', async () => {
+    renderAt(['/contact']);
+
+    expect(
+      await screen.findByRole('heading', { name: /Contact MSP FURNITURES/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Showroom Details/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Send Us a Message/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/10-103, Mayday Colony, Sarapaka/i).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Bhurgamphad Mandal, Bhadradri Kothagudem - 507128/i).length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /Open in Google Maps/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Instagram/i })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/mspfurnitures?fqnt=MXBheW0yanJrdDU4cA=='
+    );
+    expect(
+      screen.getByRole('link', { name: /Follow MSP FURNITURES on Instagram/i })
+    ).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/mspfurnitures?fqnt=MXBheW0yanJrdDU4cA=='
+    );
+    expect(
+      screen.queryByText(/Whether you are furnishing a new home, upgrading your office/i)
+    ).not.toBeInTheDocument();
+  });
+
+  it('14. Public /collections page renders unified static collections without removed subtitle or room tabs', async () => {
+    renderAt(['/collections']);
+
+    expect(
+      await screen.findByRole('heading', { name: /MSP FURNITURES Collections/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Curated Living Spaces/i)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ten signature wooden furniture categories crafted to harmonize/i)
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^All Collections$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Living & Lounge$/i })).not.toBeInTheDocument();
   });
 });

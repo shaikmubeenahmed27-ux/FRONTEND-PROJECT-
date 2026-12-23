@@ -91,8 +91,7 @@ export function Wishlist() {
                       </h3>
                     </Link>
                     <p className="text-lg font-semibold text-chocolate mt-2">
-                      {formatINR(product.price)}{' '}
-                      <span className="text-[11px] font-normal text-chocolate/55">Indicative</span>
+                      {formatINR(product.price)}
                     </p>
 
                     <div className="mt-auto pt-4 flex gap-2.5">

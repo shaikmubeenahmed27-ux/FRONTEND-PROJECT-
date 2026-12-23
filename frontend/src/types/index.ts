@@ -98,9 +98,14 @@ export interface CustomerProfile {
   full_name: string;
   email: string;
   phone: string;
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
   address: string;
   city: string;
+  state?: string;
   pincode: string;
+  country?: string;
   role?: UserRole;
   created_at?: string;
   updated_at?: string;
@@ -112,10 +117,14 @@ export interface CustomerAddress {
   label: string;
   full_name: string;
   phone: string;
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
   address_line: string;
   city: string;
   state: string;
   pincode: string;
+  country?: string;
   is_default: boolean;
   created_at?: string;
 }
@@ -123,10 +132,14 @@ export interface CustomerAddress {
 export interface ShippingAddressSnapshot {
   full_name: string;
   phone: string;
+  house_flat_no?: string;
+  street_area?: string;
+  landmark?: string;
   address_line: string;
   city: string;
   state?: string;
   pincode: string;
+  country?: string;
 }
 
 export interface OrderItemSnapshot {
@@ -145,6 +158,7 @@ export interface PaymentTransaction {
   gateway: string;
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
+  utr_reference?: string;
   amount: number;
   currency: string;
   status: string;
@@ -168,6 +182,8 @@ export interface CustomerOrder {
   notes: string;
   razorpay_order_id?: string;
   razorpay_payment_id?: string;
+  payment_transaction_id?: string;
+  upi_uri?: string;
   customer?: {
     id: string;
     full_name: string;

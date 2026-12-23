@@ -51,6 +51,19 @@ const orderStatusSchema = z.object({
   ]),
 });
 
+const orderPaymentStatusSchema = z.object({
+  payment_status: z.enum([
+    'Unpaid',
+    'Pending',
+    'Pending Verification',
+    'Paid',
+    'Failed',
+    'Cancelled',
+    'Refunded',
+  ]),
+  payment_transaction_id: z.string().trim().max(120).optional(),
+});
+
 const enquiryStatusSchema = z.object({
   status: z.enum(['Submitted', 'Under Review', 'Quoted', 'In Progress', 'Completed']),
 });
@@ -327,6 +340,45 @@ adminRouter.patch('/orders/:id/status', async (req: AuthenticatedRequest, res) =
   const { data, error } = await client
     .from('orders')
     .update({ status: parsed.data.status, updated_at: new Date().toISOString() })
+    .eq('id', req.params.id)
+    .select()
+    .single();
+
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+
+  res.json({ order: data });
+});
+
+adminRouter.patch('/orders/:id/payment-status', async (req: AuthenticatedRequest, res) => {
+  const parsed = orderPaymentStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+
+  const client = getAdminDbClient(req);
+  if (!client) {
+    res.status(503).json({ error: 'Database unavailable' });
+    return;
+  }
+
+  const updates: Record<string, unknown> = {
+    payment_status: parsed.data.payment_status,
+    updated_at: new Date().toISOString(),
+  };
+  if (parsed.data.payment_transaction_id) {
+    updates.payment_transaction_id = parsed.data.payment_transaction_id;
+  }
+  if (parsed.data.payment_status === 'Paid') {
+    updates.status = 'Confirmed';
+  }
+
+  const { data, error } = await client
+    .from('orders')
+    .update(updates)
     .eq('id', req.params.id)
     .select()
     .single();

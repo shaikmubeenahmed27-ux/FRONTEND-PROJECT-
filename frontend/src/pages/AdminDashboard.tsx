@@ -79,6 +79,16 @@ const ORDER_STATUSES = [
   'Cancelled',
 ] as const;
 
+const PAYMENT_STATUSES = [
+  'Unpaid',
+  'Pending',
+  'Pending Verification',
+  'Paid',
+  'Failed',
+  'Cancelled',
+  'Refunded',
+] as const;
+
 const ENQUIRY_STATUSES = [
   'Submitted',
   'Under Review',
@@ -547,6 +557,42 @@ export function AdminDashboard() {
     }
   };
 
+  const handlePaymentStatusChange = async (orderId: string, payment_status: string) => {
+    if (!accessToken) return;
+    try {
+      const res = await apiRequest<{ order: CustomerOrder }>(
+        `/api/admin/orders/${orderId}/payment-status`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ payment_status }),
+        },
+        accessToken
+      );
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                payment_status: res.order.payment_status,
+                status: res.order.status,
+              }
+            : o
+        )
+      );
+      showToast({
+        title: 'Payment status updated',
+        description: `Payment marked as ${payment_status}.`,
+        type: 'success',
+      });
+    } catch (err) {
+      showToast({
+        title: 'Payment status update failed',
+        description: err instanceof Error ? err.message : 'Could not update payment status.',
+        type: 'error',
+      });
+    }
+  };
+
   const handleEnquiryStatusChange = async (enquiryId: string, status: string) => {
     if (!accessToken) return;
     try {
@@ -938,10 +984,22 @@ export function AdminDashboard() {
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5">
                               <span className="font-bold text-chocolate">
                                 {formatINR(Number(order.total_amount))}
                               </span>
+                              <select
+                                aria-label={`Payment status for ${order.order_number}`}
+                                value={order.payment_status || 'Unpaid'}
+                                onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)}
+                                className="px-2.5 py-1.5 rounded-lg border border-beige bg-white text-xs font-medium text-chocolate focus:outline-none focus:border-walnut"
+                              >
+                                {PAYMENT_STATUSES.map((ps) => (
+                                  <option key={ps} value={ps}>
+                                    Pay: {ps}
+                                  </option>
+                                ))}
+                              </select>
                               <select
                                 aria-label={`Status for ${order.order_number}`}
                                 value={order.status}
@@ -956,6 +1014,11 @@ export function AdminDashboard() {
                               </select>
                             </div>
                           </div>
+                          {order.payment_transaction_id && (
+                            <p className="text-xs font-mono text-walnut bg-white rounded-md px-3 py-1.5 border border-beige">
+                              Transaction / UTR Ref: {order.payment_transaction_id}
+                            </p>
+                          )}
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                             <div>

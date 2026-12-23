@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   CheckCircle2,
+  Edit3,
   Loader2,
   Mail,
   MapPin,
@@ -46,23 +47,27 @@ const newAddressSchema = z.object({
     .string()
     .trim()
     .regex(/^[+]?[\d\s-]{10,15}$/, 'Please enter a valid 10-digit phone number'),
-  address_line: z.string().trim().min(5, 'Full street address is required'),
+  house_flat_no: z.string().trim().min(1, 'House / Flat number is required'),
+  street_area: z.string().trim().min(3, 'Street / Area is required'),
+  landmark: z.string().trim().max(120).optional().or(z.literal('')),
   city: z.string().trim().min(2, 'City is required'),
-  state: z.string().trim().optional().or(z.literal('')),
+  state: z.string().trim().min(2, 'State is required'),
   pincode: z.string().trim().regex(/^\d{6}$/, 'Please enter a valid 6-digit PIN code'),
+  country: z.string().trim().min(2, 'Country is required'),
   is_default: z.boolean().optional(),
 });
 
 type NewAddressFormData = z.infer<typeof newAddressSchema>;
 
 export function Profile() {
-  const { user, session, profile, updateProfile } = useAuthStore();
+  const { user, session, profile, updateProfile, fetchSavedAddresses } = useAuthStore();
   const showToast = useToastStore((s) => s.showToast);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [loadingAddresses, setLoadingAddresses] = useState(true);
   const [showAddAddress, setShowAddAddress] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [savingAddress, setSavingAddress] = useState(false);
 
   const {
@@ -134,10 +139,13 @@ export function Profile() {
       label: 'Home',
       full_name: '',
       phone: '',
-      address_line: '',
+      house_flat_no: '',
+      street_area: '',
+      landmark: '',
       city: '',
       state: '',
       pincode: '',
+      country: 'India',
       is_default: false,
     },
   });
@@ -150,103 +158,124 @@ export function Profile() {
 
     setLoadingAddresses(true);
     try {
-      if (session?.access_token) {
-        try {
-          const data = await apiRequest<{ addresses: CustomerAddress[] }>(
-            '/api/customer/addresses',
-            {},
-            session.access_token
-          );
-          setAddresses(data.addresses || []);
-          return;
-        } catch {
-          // Fallback to Supabase directly
-        }
-      }
-
-      if (supabase) {
-        const { data } = await supabase
-          .from('addresses')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
-        const sorted = ((data as CustomerAddress[]) || []).sort(
-          (a, b) => Number(Boolean(b.is_default)) - Number(Boolean(a.is_default))
-        );
-        setAddresses(sorted);
-      }
+      const list = await fetchSavedAddresses(user.id, session?.access_token);
+      setAddresses(list);
     } finally {
       setLoadingAddresses(false);
     }
-  }, [user, session]);
+  }, [user, session, fetchSavedAddresses]);
 
   useEffect(() => {
     loadAddresses();
   }, [loadAddresses]);
 
   useEffect(() => {
+    if (editingAddressId) return;
     resetAddrForm({
       label: 'Home',
       full_name: profile?.full_name || String(user?.user_metadata?.full_name || ''),
       phone: profile?.phone || String(user?.user_metadata?.phone || ''),
-      address_line: '',
+      house_flat_no: profile?.house_flat_no || '',
+      street_area: profile?.street_area || '',
+      landmark: profile?.landmark || '',
       city: profile?.city || '',
-      state: '',
+      state: profile?.state || '',
       pincode: profile?.pincode || '',
+      country: profile?.country || 'India',
       is_default: addresses.length === 0,
     });
-  }, [profile, user, addresses.length, resetAddrForm]);
+  }, [profile, user, addresses.length, editingAddressId, resetAddrForm]);
 
-  const onAddAddress = async (data: NewAddressFormData) => {
+  const openEditAddress = (addr: CustomerAddress) => {
+    setEditingAddressId(addr.id);
+    setShowAddAddress(true);
+    resetAddrForm({
+      label: addr.label || 'Home',
+      full_name: addr.full_name,
+      phone: addr.phone,
+      house_flat_no: addr.house_flat_no || '',
+      street_area: addr.street_area || addr.address_line || '',
+      landmark: addr.landmark || '',
+      city: addr.city,
+      state: addr.state || '',
+      pincode: addr.pincode,
+      country: addr.country || 'India',
+      is_default: Boolean(addr.is_default),
+    });
+  };
+
+  const onSaveAddress = async (data: NewAddressFormData) => {
     if (!user) return;
     setSavingAddress(true);
     try {
+      const composedLine = [data.house_flat_no, data.street_area, data.landmark]
+        .map((v) => (v || '').trim())
+        .filter(Boolean)
+        .join(', ');
+
       const payload = {
         label: data.label,
         full_name: data.full_name,
         phone: data.phone,
-        address_line: data.address_line,
+        house_flat_no: data.house_flat_no,
+        street_area: data.street_area,
+        landmark: data.landmark || '',
+        address_line: composedLine,
         city: data.city,
-        state: data.state || '',
+        state: data.state,
         pincode: data.pincode,
+        country: data.country || 'India',
         is_default: Boolean(data.is_default),
       };
 
-      let saved = false;
+      let savedViaApi = false;
       if (session?.access_token) {
         try {
-          await apiRequest<{ address: CustomerAddress }>(
-            '/api/customer/addresses',
-            {
-              method: 'POST',
-              body: JSON.stringify(payload),
-            },
-            session.access_token
-          );
-          saved = true;
+          if (editingAddressId) {
+            await apiRequest<{ address: CustomerAddress }>(
+              `/api/customer/addresses/${editingAddressId}`,
+              { method: 'PUT', body: JSON.stringify(payload) },
+              session.access_token
+            );
+          } else {
+            await apiRequest<{ address: CustomerAddress }>(
+              '/api/customer/addresses',
+              { method: 'POST', body: JSON.stringify(payload) },
+              session.access_token
+            );
+          }
+          savedViaApi = true;
         } catch {
           // fallback below
         }
       }
 
-      if (!saved && supabase) {
+      if (!savedViaApi && supabase) {
         if (payload.is_default) {
           await supabase.from('addresses').update({ is_default: false }).eq('user_id', user.id);
         }
-        const { error } = await supabase
-          .from('addresses')
-          .insert({ user_id: user.id, ...payload });
-        if (error) {
-          throw new Error(error.message);
+        if (editingAddressId) {
+          const { error } = await supabase
+            .from('addresses')
+            .update({ ...payload, updated_at: new Date().toISOString() })
+            .eq('id', editingAddressId)
+            .eq('user_id', user.id);
+          if (error) throw new Error(error.message);
+        } else {
+          const { error } = await supabase
+            .from('addresses')
+            .insert({ user_id: user.id, ...payload });
+          if (error) throw new Error(error.message);
         }
       }
 
       showToast({
-        title: 'Address saved',
-        description: `${data.label} delivery address added to your account.`,
+        title: editingAddressId ? 'Address updated' : 'Address saved',
+        description: `${data.label} delivery address saved to your account.`,
         type: 'success',
       });
       setShowAddAddress(false);
+      setEditingAddressId(null);
       await loadAddresses();
     } catch (err) {
       showToast({
@@ -273,10 +302,14 @@ export function Profile() {
                 label: addr.label,
                 full_name: addr.full_name,
                 phone: addr.phone,
+                house_flat_no: addr.house_flat_no || '',
+                street_area: addr.street_area || addr.address_line || '',
+                landmark: addr.landmark || '',
                 address_line: addr.address_line,
                 city: addr.city,
                 state: addr.state || '',
                 pincode: addr.pincode,
+                country: addr.country || 'India',
                 is_default: true,
               }),
             },
@@ -327,6 +360,7 @@ export function Profile() {
         await supabase.from('addresses').delete().eq('id', id).eq('user_id', user.id);
       }
       setAddresses((prev) => prev.filter((item) => item.id !== id));
+      await fetchSavedAddresses(user.id, session?.access_token);
       showToast({ title: 'Address removed', type: 'info' });
     } catch {
       showToast({ title: 'Could not remove address', type: 'error' });
@@ -501,7 +535,15 @@ export function Profile() {
             </div>
             <button
               type="button"
-              onClick={() => setShowAddAddress((v) => !v)}
+              onClick={() => {
+                if (showAddAddress) {
+                  setShowAddAddress(false);
+                  setEditingAddressId(null);
+                } else {
+                  setEditingAddressId(null);
+                  setShowAddAddress(true);
+                }
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-walnut hover:bg-chocolate text-cream text-xs font-medium transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -511,7 +553,7 @@ export function Profile() {
 
           {showAddAddress && (
             <form
-              onSubmit={handleAddrSubmit(onAddAddress)}
+              onSubmit={handleAddrSubmit(onSaveAddress)}
               noValidate
               className="bg-cream/50 border border-beige rounded-xl p-5 space-y-4"
             >
@@ -547,7 +589,7 @@ export function Profile() {
 
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
-                    Phone Number *
+                    Mobile Number *
                   </label>
                   <input
                     type="tel"
@@ -560,22 +602,51 @@ export function Profile() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
-                  Street Address *
-                </label>
-                <input
-                  type="text"
-                  placeholder="House / Flat No., Building, Street, Landmark"
-                  {...registerAddr('address_line')}
-                  className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
-                />
-                {addrErrors.address_line && (
-                  <p className="text-xs text-red-700 mt-1">{addrErrors.address_line.message}</p>
-                )}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
+                    House / Flat Number *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Flat 402"
+                    {...registerAddr('house_flat_no')}
+                    className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
+                  />
+                  {addrErrors.house_flat_no && (
+                    <p className="text-xs text-red-700 mt-1">{addrErrors.house_flat_no.message}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
+                    Street / Area *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Road / Locality"
+                    {...registerAddr('street_area')}
+                    className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
+                  />
+                  {addrErrors.street_area && (
+                    <p className="text-xs text-red-700 mt-1">{addrErrors.street_area.message}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
+                    Landmark (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Near Metro / Temple"
+                    {...registerAddr('landmark')}
+                    className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
                     City *
@@ -592,7 +663,7 @@ export function Profile() {
 
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
-                    State
+                    State *
                   </label>
                   <input
                     type="text"
@@ -600,6 +671,9 @@ export function Profile() {
                     {...registerAddr('state')}
                     className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
                   />
+                  {addrErrors.state && (
+                    <p className="text-xs text-red-700 mt-1">{addrErrors.state.message}</p>
+                  )}
                 </div>
 
                 <div>
@@ -614,6 +688,20 @@ export function Profile() {
                   />
                   {addrErrors.pincode && (
                     <p className="text-xs text-red-700 mt-1">{addrErrors.pincode.message}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-chocolate/75 mb-1">
+                    Country *
+                  </label>
+                  <input
+                    type="text"
+                    {...registerAddr('country')}
+                    className="w-full px-3.5 py-2 rounded-lg border border-beige bg-white text-sm text-chocolate focus:outline-none focus:border-walnut"
+                  />
+                  {addrErrors.country && (
+                    <p className="text-xs text-red-700 mt-1">{addrErrors.country.message}</p>
                   )}
                 </div>
               </div>
@@ -639,7 +727,7 @@ export function Profile() {
                       <span>Saving Address...</span>
                     </>
                   ) : (
-                    <span>Save Delivery Address</span>
+                    <span>{editingAddressId ? 'Update Address' : 'Save Delivery Address'}</span>
                   )}
                 </button>
               </div>
@@ -686,19 +774,33 @@ export function Profile() {
                   </div>
                   <p className="text-sm font-semibold text-chocolate">{addr.full_name}</p>
                   <p className="text-xs text-chocolate/75 leading-relaxed">
-                    {addr.address_line}, {addr.city}
+                    {[addr.house_flat_no, addr.street_area, addr.landmark]
+                      .filter(Boolean)
+                      .join(', ') || addr.address_line}
+                    , {addr.city}
                     {addr.state ? `, ${addr.state}` : ''} - {addr.pincode}
+                    {addr.country ? `, ${addr.country}` : ''}
                   </p>
                   <div className="pt-1 flex items-center justify-between text-xs text-chocolate/70">
                     <span>Phone: {addr.phone}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAddress(addr.id)}
-                      className="inline-flex items-center gap-1 text-red-700 hover:text-red-800"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove</span>
-                    </button>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEditAddress(addr)}
+                        className="inline-flex items-center gap-1 text-walnut hover:text-chocolate"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAddress(addr.id)}
+                        className="inline-flex items-center gap-1 text-red-700 hover:text-red-800"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
